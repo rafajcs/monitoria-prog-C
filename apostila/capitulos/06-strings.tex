@@ -34,7 +34,7 @@ Note que o vetor \texttt{nome} tem, na verdade, \textbf{7 posições}, e não 6 
 
 O terminador nulo merece atenção especial, porque é a peça que sustenta todo o funcionamento de strings em C.
 
-Como uma string é apenas um vetor de \texttt{char}, e um vetor, por si só, não "sabe" quantos de seus elementos estão efetivamente em uso, funções como \texttt{printf} e \texttt{strlen} precisam de alguma forma de saber onde o texto termina. A convenção adotada por C é: \textbf{o texto vai do primeiro caractere até, mas sem incluir, o primeiro \texttt{'\textbackslash 0'} encontrado}. Tudo que estiver no vetor depois disso é ignorado por essas funções, mesmo que o vetor tenha espaço reservado além desse ponto.
+Como uma string é apenas um vetor de \texttt{char}, e um vetor não ``sabe'' por si só quantos elementos estão efetivamente em uso, funções como \texttt{printf} e \texttt{strlen} precisam de alguma forma de saber onde o texto termina. A convenção adotada por C é: \textbf{o texto vai do primeiro caractere até, mas sem incluir, o primeiro \texttt{'\textbackslash 0'} encontrado}. Tudo que estiver no vetor depois disso é ignorado por essas funções, mesmo que o vetor tenha espaço reservado além desse ponto.
 
 \begin{errocomum}
 Confundir o caractere \texttt{'\textbackslash 0'} (terminador nulo, valor numérico \texttt{0}) com o caractere \texttt{'0'} (o dígito zero, valor numérico 48 na tabela ASCII):
@@ -45,7 +45,7 @@ char fim = '\0';     // o terminador nulo, usado para marcar o fim de uma string
 Visualmente parecidos, esses dois caracteres têm significados completamente diferentes. Usar \texttt{'0'} onde deveria estar \texttt{'\textbackslash 0'} é um erro sutil: o compilador não vai reclamar, mas funções que dependem do terminador nulo para saber onde parar (como \texttt{printf} com \texttt{\%s}) vão continuar lendo memória além do que você pretendia.
 \end{errocomum}
 
-Uma consequência direta disso: o \textbf{tamanho do vetor} que armazena uma string quase sempre precisa ser \textbf{maior} do que o número de caracteres "visíveis" do texto, para acomodar também o \texttt{'\textbackslash 0'}. Um vetor de 20 posições, como o declarado na Seção~\ref{sec:string-conceito}, pode armazenar textos de até 19 caracteres — a vigésima posição precisa sobrar para o terminador.
+Uma consequência direta disso: o \textbf{tamanho do vetor} que armazena uma string quase sempre precisa ser \textbf{maior} do que o número de caracteres ``visíveis'' do texto, para acomodar também o \texttt{'\textbackslash 0'}. Um vetor de 20 posições, como o declarado na Seção~\ref{sec:string-conceito}, pode armazenar textos de até 19 caracteres — a vigésima posição precisa sobrar para o terminador.
 
 \section{Entrada e Saída de Strings}
 
@@ -65,7 +65,7 @@ scanf("%s", nome);
 
 Note que, diferente do que fizemos com \texttt{int} e \texttt{float} no Capítulo 2, \textbf{não usamos o \texttt{\&} antes de \texttt{nome}}. Isso acontece porque, como vimos na Seção~\ref{sec:vetores-ponteiros}, o nome de um vetor já representa o endereço do seu primeiro elemento — e é exatamente esse endereço que \texttt{scanf} precisa receber.
 
-O \texttt{scanf} com \texttt{\%s}, no entanto, tem uma limitação importante: ele interrompe a leitura no primeiro espaço em branco, o que o torna inadequado para ler frases inteiras (como "Rafael Silva"). Além disso, ele não tem nenhuma noção do tamanho do vetor de destino, o que abre espaço para o vetor receber mais caracteres do que ele comporta.
+O \texttt{scanf} com \texttt{\%s}, no entanto, tem uma limitação importante: ele interrompe a leitura no primeiro espaço em branco, o que o torna inadequado para ler frases inteiras (como ``Rafael Silva''). Além disso, ele não tem nenhuma noção do tamanho do vetor de destino, o que abre espaço para o vetor receber mais caracteres do que ele comporta.
 
 Uma alternativa mais adequada para ler linhas completas de texto é a função \texttt{fgets}:
 
@@ -139,7 +139,7 @@ for (int i = 0; texto[i] != '\0'; i++) {
 }
 \end{lstlisting}
 
-Esse padrão é extremamente comum e serve de base para praticamente qualquer processamento de texto "na mão", sem depender de \texttt{<string.h>}:
+Esse padrão é extremamente comum e serve de base para praticamente qualquer processamento de texto ``na mão'', sem depender de \texttt{<string.h>}:
 
 \begin{itemize}
     \item Contar quantos caracteres uma string possui (reimplementando \texttt{strlen}).
@@ -160,7 +160,7 @@ int meu_strlen(const char texto[]) {
 }
 \end{lstlisting}
 
-Implementar essas funções "do zero" — mesmo sabendo que versões prontas existem em \texttt{<string.h>} — é um exercício particularmente valioso para consolidar a ideia de que uma string não é uma "caixa mágica de texto", mas sim um vetor comum, percorrido com a mesma lógica que já dominamos no Capítulo 5.
+Implementar essas funções ``do zero'' — mesmo sabendo que versões prontas existem em \texttt{<string.h>} — é um exercício particularmente valioso para consolidar a ideia de que uma string não é uma ``caixa mágica de texto'', mas sim um vetor comum, percorrido com a mesma lógica que já dominamos no Capítulo 5.
 
 \section{Erros Comuns}
 \label{sec:strings-erros}

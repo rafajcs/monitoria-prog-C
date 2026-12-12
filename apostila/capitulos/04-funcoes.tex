@@ -4,7 +4,7 @@ Até aqui, todo o código dos nossos programas viveu dentro de uma única funç�
 
 \textbf{Funções} resolvem exatamente esse problema. Uma função é um bloco de código nomeado, que pode ser \textbf{reutilizado} quantas vezes for necessário, recebendo diferentes entradas e produzindo diferentes saídas a cada chamada. Você já usa funções desde o Capítulo 1, mesmo sem ter percebido: \texttt{printf} e \texttt{scanf} nada mais são do que funções prontas, fornecidas pela biblioteca padrão de C. Neste capítulo, vamos aprender a criar as nossas próprias.
 
-Organizar um programa em funções traz benefícios que vão muito além de "economizar digitação":
+Organizar um programa em funções traz benefícios que vão muito além de ``economizar digitação'':
 
 \begin{itemize}
     \item \textbf{Reutilização}: um mesmo trecho de lógica pode ser chamado de vários pontos do programa.
@@ -110,7 +110,7 @@ int somar(int a, int b) {
 }
 \end{lstlisting}
 
-A solução para esse problema é o \textbf{protótipo} de função: uma declaração antecipada, contendo apenas a "assinatura" da função (tipo de retorno, nome e tipos dos parâmetros), sem o corpo. O protótipo é colocado no início do arquivo, antes de \texttt{main}, avisando o compilador sobre a existência da função antes mesmo de sua definição completa ter sido lida:
+A solução para esse problema é o \textbf{protótipo} de função: uma declaração antecipada, contendo apenas a ``assinatura'' da função (tipo de retorno, nome e tipos dos parâmetros), sem o corpo. O protótipo é colocado no início do arquivo, antes de \texttt{main}, avisando o compilador sobre a existência da função antes mesmo de sua definição completa ter sido lida:
 
 \begin{lstlisting}
 int somar(int a, int b); // prototipo
@@ -180,8 +180,8 @@ Mesmo depois de chamar \texttt{dobrar(valor)}, a variável \texttt{valor} em \te
 \hline
 \textbf{main} & \textbf{dobrar} \\
 \hline
-valor = 10 & numero = 10 (copia) \\
- & numero = 20 (apos o dobro) \\
+valor = 10 & numero = 10 (cópia) \\
+ & numero = 20 (após o dobro) \\
 \hline
 valor continua 10 & numero deixa de existir \\
 \hline
@@ -192,7 +192,7 @@ valor continua 10 & numero deixa de existir \\
 Esse comportamento é consistente com tudo o que discutimos no Capítulo 2 sobre variáveis e memória: cada variável ocupa seu próprio espaço, e uma atribuição como \texttt{numero = numero * 2} apenas modifica o conteúdo do espaço de memória de \texttt{numero}, sem qualquer relação com o espaço de memória de \texttt{valor}.
 
 \begin{errocomum}
-Esperar que uma função modifique, "por fora", uma variável passada como argumento:
+Esperar que uma função modifique, ``por fora'', uma variável passada como argumento:
 \begin{lstlisting}
 void zerar(int x) {
     x = 0;

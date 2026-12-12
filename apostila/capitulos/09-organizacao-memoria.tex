@@ -188,7 +188,7 @@ Enxergar a \textit{Stack} dessa forma explica, de uma só vez, três comportamen
     \item \textbf{Por que o gerenciamento da \textit{Stack} é automático?} Porque o compilador sabe exatamente quando cada função começa e termina, reservando e liberando os quadros sem que o programador precise escrever nenhuma linha extra para isso.
 \end{itemize}
 
-Por outro lado, a \textit{Stack} impõe duas limitações severas. A primeira é que **nenhum dado local sobrevive ao fim da função**:
+Por outro lado, a \textit{Stack} impõe duas limitações severas. A primeira é que \textbf{nenhum dado local sobrevive ao fim da função}:
 
 \begin{errocomum}
 Devolver o endereço de uma variável local (ou vetor local) criada dentro da função:
@@ -246,7 +246,7 @@ $\longrightarrow$
 }
 \end{center}
 
-Essa liberdade tem um preço direto: enquanto a \textit{Stack} é limpa automaticamente a cada retorno de função, **na \textit{Heap} toda a responsabilidade é do programador**. Se você solicitar memória na \textit{Heap} e perder o ponteiro que apontava para ela sem liberá-la antes, aquele bloco ficará ocupado inutilmente até o fim do programa. Como pedir, redimensionar e devolver blocos da \textit{Heap} com segurança é exatamente o tema do Capítulo 10.
+Essa liberdade tem um preço direto: enquanto a \textit{Stack} é limpa automaticamente a cada retorno de função, \textbf{na \textit{Heap} toda a responsabilidade é do programador}. Se você solicitar memória na \textit{Heap} e perder o ponteiro que apontava para ela sem liberá-la antes, aquele bloco ficará ocupado inutilmente até o fim do programa. Como pedir, redimensionar e devolver blocos da \textit{Heap} com segurança é exatamente o tema do Capítulo 10.
 
 \section{Ciclo de Vida das Variáveis e Regiões de Memória}
 \label{sec:ciclo-vida-regioes}

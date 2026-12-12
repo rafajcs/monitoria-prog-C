@@ -1,6 +1,6 @@
 \chapter{Variáveis, Tipos e Operadores}
 
-Todo programa existe para representar informações e operar sobre elas. Se você já teve contato com Python, provavelmente está acostumado a pensar em uma variável simplesmente como "uma caixa que guarda um valor" — você escreve idade = 20 e pronto, o Python descobre sozinho que aquilo é um número inteiro.
+Todo programa existe para representar informações e operar sobre elas. Se você já teve contato com Python, provavelmente está acostumado a pensar em uma variável simplesmente como ``uma caixa que guarda um valor'' — você escreve idade = 20 e pronto, o Python descobre sozinho que aquilo é um número inteiro.
 
 Em C, esse raciocínio precisa ser mais preciso. Antes de guardar qualquer valor, precisamos responder três perguntas:
 
@@ -10,7 +10,7 @@ Em C, esse raciocínio precisa ser mais preciso. Antes de guardar qualquer valor
     \item Como esse valor é efetivamente representado, em bits, dentro desse espaço?
 \end{itemize}
 
-Essas perguntas podem parecer burocráticas no início, mas são exatamente o que torna C uma linguagem tão próxima do funcionamento real do computador. Neste capítulo, vamos construir a base para pensar em variáveis não como "caixas mágicas", mas como regiões de memória com um tipo bem definido.
+Essas perguntas podem parecer burocráticas no início, mas são exatamente o que torna C uma linguagem tão próxima do funcionamento real do computador. Neste capítulo, vamos construir a base para pensar em variáveis não como ``caixas mágicas'', mas como regiões de memória com um tipo bem definido.
 
 \section{Variáveis e Declaração}
 
@@ -27,7 +27,7 @@ Note que existem duas ações diferentes acontecendo:
 
 \begin{itemize}
 
-    \item \textbf{Declaração:} \texttt{int idade;} — aqui você está dizendo ao compilador "reserve espaço na memória para um número inteiro chamado idade".
+    \item \textbf{Declaração:} \texttt{int idade;} — aqui você está dizendo ao compilador ``reserve espaço na memória para um número inteiro chamado idade''.
     \item \textbf{Atribuição:} \texttt{idade = 20;} — aqui você está colocando o valor 20 nesse espaço já reservado.
 
 \end{itemize}
@@ -57,7 +57,7 @@ printf("%d", total); // comportamento indefinido!
 
 \end{lstlisting}
 
-Diferente de variáveis globais (que começam zeradas automaticamente), variáveis locais não têm um valor inicial garantido. Elas contêm "lixo de memória" — o que quer que estivesse naquele espaço antes. 
+Diferente de variáveis globais (que começam zeradas automaticamente), variáveis locais não têm um valor inicial garantido. Elas contêm ``lixo de memória'' — o que quer que estivesse naquele espaço antes. 
 
 \textbf{Sempre} inicialize suas variáveis antes de usá-las.
 
@@ -232,10 +232,10 @@ double x = 10.5;
 int y = (int) x;    // conversao explicita: double -> int (perde a parte decimal, y = 10)
 \end{lstlisting}
 
-De forma geral, converter de um tipo "menor" para um "maior" (como \texttt{int} para \texttt{double}) é seguro. O caminho inverso pode causar perda de informação, e por isso é uma boa prática torná-lo explícito com um \textit{cast}, como em \texttt{(int) x}.
+De forma geral, converter de um tipo ``menor'' para um ``maior'' (como \texttt{int} para \texttt{double}) é seguro. O caminho inverso pode causar perda de informação, e por isso é uma boa prática torná-lo explícito com um \textit{cast}, como em \texttt{(int) x}.
 
 \section{Entrada e Saída de Dados}
-No Capítulo 1, você já usou a função \texttt{printf} para exibir uma mensagem fixa na tela. Agora que conhecemos variáveis e tipos, podemos usá-la — e sua "parceira" \texttt{scanf} — de forma sistemática, para exibir e ler valores dinâmicos.
+No Capítulo 1, você já usou a função \texttt{printf} para exibir uma mensagem fixa na tela. Agora que conhecemos variáveis e tipos, podemos usá-la — e sua ``parceira'' \texttt{scanf} — de forma sistemática, para exibir e ler valores dinâmicos.
 
 \begin{lstlisting}
 printf("%d", idade);
@@ -263,7 +263,7 @@ O \texttt{scanf} precisa saber \textbf{onde}, na memória, deve escrever o valor
 Isso naturalmente levanta uma pergunta:
 
 \begin{quote}
-\textit{"Por que preciso colocar \texttt{\&}?"}
+\textit{``Por que preciso colocar \texttt{\&}?''}
 \end{quote}
 
 A resposta completa para essa pergunta pertence ao capítulo sobre ponteiros, mais adiante. Por ora, fica o registro consciente de que existe algo acontecendo por trás dessa sintaxe que ainda vamos explorar em profundidade — é importante não esconder isso do aluno, mas também não se aprofundar antes da hora.
@@ -290,7 +290,7 @@ De forma geral, variáveis locais existem apenas enquanto a função em que fora
 
 
 \section*{Resumo do Capítulo}
-Neste capítulo, deixamos de tratar variáveis como simples "caixas de valores" e passamos a enxergá-las como regiões de memória com tipo, tamanho e representação bem definidos. Vimos os tipos fundamentais de C, como declarar e inicializar variáveis, os principais operadores da linguagem, como converter entre tipos e como realizar entrada e saída básica de dados. Também demos os primeiros passos sobre escopo — um assunto que vai se tornar cada vez mais importante conforme nossos programas crescerem.
+Neste capítulo, deixamos de tratar variáveis como simples ``caixas de valores'' e passamos a enxergá-las como regiões de memória com tipo, tamanho e representação bem definidos. Vimos os tipos fundamentais de C, como declarar e inicializar variáveis, os principais operadores da linguagem, como converter entre tipos e como realizar entrada e saída básica de dados. Também demos os primeiros passos sobre escopo — um assunto que vai se tornar cada vez mais importante conforme nossos programas crescerem.
 
 \begin{objetivos}
 \begin{itemize}
@@ -336,7 +336,7 @@ Tente formular sua resposta usando os conceitos de tipo e representação de dad
 
 
 
-\begin{tcolorbox}[title=Material Complementar]
+\begin{tcolorbox}[enhanced, breakable, colback=blue!5, colframe=titulo, title=\textbf{Material Complementar}, fonttitle=\bfseries]
 
 Neste capítulo foram utilizados diversos exemplos práticos. As implementações completas, listas adicionais de exercícios, slides da monitoria e perguntas frequentes encontram-se disponíveis no repositório da disciplina.
 

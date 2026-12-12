@@ -1,1 +1,184 @@
 \chapter{Questões Comentadas}
+
+Este apêndice reúne oito questões completas no estilo das avaliações da disciplina, cobrindo da base da linguagem até gerenciamento de memória, structs, estruturas de dados, bits e recursão. Tente resolver cada enunciado antes de ler o raciocínio e a solução comentada.
+
+%----------------------------------------
+\section*{Questão 1 --- Conversão de Tipos e \texttt{switch}}
+\textbf{Enunciado:} Analise a saída exibida pelo programa abaixo:
+\begin{lstlisting}
+#include <stdio.h>
+
+int main(void) {
+    int a = 7, b = 2;
+    double r1 = a / b;
+    double r2 = (double)a / b;
+    int codigo = 1;
+
+    printf("r1 = %.1f, r2 = %.1f\n", r1, r2);
+    switch (codigo) {
+        case 1: printf("A");
+        case 2: printf("B"); break;
+        default: printf("C");
+    }
+    printf("\n");
+    return 0;
+}
+\end{lstlisting}
+
+\textbf{Armadilha e Raciocínio:} Em \texttt{r1 = a / b}, ambos os operandos são \texttt{int}, logo a divisão ocorre como divisão inteira (\texttt{3}) e só depois é convertida para \texttt{double} (\texttt{3.0}). Em \texttt{r2}, o \textit{cast} converte \texttt{a} antes da divisão, produzindo \texttt{3.5}. No \texttt{switch}, o \texttt{case 1} não possui \texttt{break}, causando \textit{fall-through} para o \texttt{case 2}.
+
+\textbf{Saída correta:}
+\begin{terminal}
+r1 = 3.0, r2 = 3.5
+AB
+\end{terminal}
+
+%----------------------------------------
+\section*{Questão 2 --- Múltiplos Retornos com Ponteiros}
+\textbf{Enunciado:} Implemente \texttt{void min\_max\_media(const int *v, int n, int *min, int *max, double *media)} que devolva, via ponteiros, o menor elemento, o maior elemento e a média aritmética de um vetor de tamanho $n \ge 1$.
+
+\textbf{Armadilha e Raciocínio:} Como uma função em C só possui um valor de retorno direto, devolvemos múltiplos resultados recebendo os endereços de variáveis de \texttt{main}. É fundamental inicializar \texttt{*min} e \texttt{*max} com \texttt{v[0]} (nunca com \texttt{0}, que falharia se todos os elementos fossem negativos!) e fazer \textit{cast} para \texttt{double} na divisão da média.
+
+\textbf{Solução comentada:}
+\begin{lstlisting}
+void min_max_media(const int *v, int n, int *min, int *max, double *media) {
+    if (v == NULL || n <= 0) return;
+    int soma = v[0];
+    *min = v[0];
+    *max = v[0];
+
+    for (int i = 1; i < n; i++) {
+        if (v[i] < *min) *min = v[i];
+        if (v[i] > *max) *max = v[i];
+        soma += v[i];
+    }
+    *media = (double)soma / n;
+}
+\end{lstlisting}
+
+%----------------------------------------
+\section*{Questão 3 --- Strings Manualmente (\texttt{minha\_strcmp})}
+\textbf{Enunciado:} Sem usar \texttt{<string.h>}, escreva uma função \texttt{int minha\_strcmp(const char *s1, const char *s2)} devolvendo \texttt{0} se forem iguais, negativo se \texttt{s1 < s2} e positivo se \texttt{s1 > s2} na tabela ASCII.
+
+\textbf{Armadilha e Raciocínio:} O laço deve avançar enquanto os caracteres forem iguais \textbf{e} não tivermos chegado ao terminador \texttt{'\textbackslash 0'} de uma delas (para não continuar lendo memória após o fim de duas strings iguais!). Ao sair do laço, a diferença entre os caracteres convertidos para \texttt{unsigned char} resolve inclusive casos em que uma string é prefixo da outra (como \texttt{"ana"} vs. \texttt{"anais"}, onde \texttt{'\textbackslash 0' - 'i' < 0}).
+
+\textbf{Solução comentada:}
+\begin{lstlisting}
+int minha_strcmp(const char *s1, const char *s2) {
+    int i = 0;
+    while (s1[i] != '\0' && s1[i] == s2[i]) {
+        i++;
+    }
+    return (unsigned char)s1[i] - (unsigned char)s2[i];
+}
+\end{lstlisting}
+
+%----------------------------------------
+\section*{Questão 4 --- Regiões de Memória e \textit{Dangling Pointer}}
+\textbf{Enunciado:} Explique por que a função abaixo tem comportamento indefinido e reescreva-a devolvendo uma cópia válida na \textit{Heap}.
+\begin{lstlisting}
+int *criar_par(int a, int b) {
+    int par[2] = {a, b};
+    return par;
+}
+\end{lstlisting}
+
+\textbf{Armadilha e Raciocínio:} O vetor \texttt{par} é uma variável local alocada no quadro de ativação de \texttt{criar\_par} na \textit{Stack}. Assim que a função retorna, seu quadro é desempilhado e o ponteiro devolvido torna-se um \textbf{ponteiro pendente}. A solução é alocar o bloco na \textit{Heap} com \texttt{malloc}, transferindo ao chamador a obrigação de chamar \texttt{free}.
+
+\textbf{Solução comentada:}
+\begin{lstlisting}
+int *criar_par(int a, int b) {
+    int *par = malloc(2 * sizeof(int));
+    if (par == NULL) return NULL;
+    par[0] = a;
+    par[1] = b;
+    return par; // seguro: quem chamar deve chamar free(par)
+}
+\end{lstlisting}
+
+%----------------------------------------
+\section*{Questão 5 --- \texttt{realloc} Seguro e Matriz Dinâmica}
+\textbf{Enunciado:} Escreva uma função que dobre a capacidade de um vetor dinâmico \texttt{int **v} de forma segura (sem vazar memória caso falhe) e uma função para liberar uma matriz dinâmica \texttt{int **mat} de \texttt{linhas} linhas.
+
+\textbf{Armadilha e Raciocínio:} Nunca atribua \texttt{*v = realloc(*v, ...)} diretamente: se \texttt{realloc} falhar e devolver \texttt{NULL}, o endereço antigo é perdido. Use sempre um ponteiro auxiliar \texttt{tmp}. Na matriz \texttt{int **}, libere sempre primeiro cada linha \texttt{mat[i]} e só depois \texttt{mat}.
+
+\textbf{Solução comentada:}
+\begin{lstlisting}
+int dobrar_vetor(int **v, int *capacidade) {
+    int nova_cap = (*capacidade) * 2;
+    int *tmp = realloc(*v, (size_t)nova_cap * sizeof(int));
+    if (tmp == NULL) {
+        return -1; // *v original permanece intacto!
+    }
+    *v = tmp;
+    *capacidade = nova_cap;
+    return 0;
+}
+
+void liberar_matriz(int **mat, int linhas) {
+    if (mat == NULL) return;
+    for (int i = 0; i < linhas; i++) {
+        free(mat[i]);
+    }
+    free(mat);
+}
+\end{lstlisting}
+
+%----------------------------------------
+\section*{Questão 6 --- \texttt{struct}, Ponteiros e Alinhamento}
+\textbf{Enunciado:} Considere a estrutura \texttt{Item} com os campos \texttt{char tipo}, \texttt{int id} e \texttt{double peso} (nessa ordem). Explique por que \texttt{sizeof(Item)} costuma ser \textbf{16 bytes} (e não $1+4+8 = 13$) em 64 bits, e escreva uma função que receba um vetor dinâmico de \texttt{Item} e devolva o endereço do item de maior peso.
+
+\textbf{Armadilha e Raciocínio:} Por alinhamento, \texttt{id} (4 bytes) precisa iniciar em deslocamento múltiplo de 4, exigindo 3 bytes de \textit{padding} após \texttt{tipo} ($1 + 3 + 4 = 8$ bytes). Logo em seguida vem \texttt{peso} (8 bytes, já alinhado em múltiplo de 8), totalizando 16 bytes.
+
+\textbf{Solução comentada:}
+\begin{lstlisting}
+const Item *mais_pesado(const Item *itens, int n) {
+    if (itens == NULL || n <= 0) return NULL;
+    const Item *maior = &itens[0];
+    for (int i = 1; i < n; i++) {
+        if (itens[i].peso > maior->peso) {
+            maior = &itens[i];
+        }
+    }
+    return maior;
+}
+\end{lstlisting}
+
+%----------------------------------------
+\section*{Questão 7 --- Remoção em Lista Encadeada e Fila Circular}
+\textbf{Enunciado:} Implemente a remoção da primeira ocorrência de \texttt{valor} em uma lista encadeada (\texttt{No **cabeca}), tratando lista vazia, remoção da cabeça e chave inexistente.
+
+\textbf{Armadilha e Raciocínio:} Percorra mantendo \texttt{ant} e \texttt{atual}. Se \texttt{ant == NULL}, o nó encontrado é a própria cabeça (\texttt{*cabeca = atual->prox}); caso contrário, ligue \texttt{ant->prox = atual->prox} antes de \texttt{free(atual)}.
+
+\textbf{Solução comentada:}
+\begin{lstlisting}
+void remover_chave(No **cabeca, int valor) {
+    if (cabeca == NULL) return;
+    No *ant = NULL, *atual = *cabeca;
+    while (atual != NULL && atual->dado != valor) {
+        ant = atual;
+        atual = atual->prox;
+    }
+    if (atual == NULL) return; // nao encontrado ou lista vazia
+    if (ant == NULL) *cabeca = atual->prox;
+    else             ant->prox = atual->prox;
+    free(atual);
+}
+\end{lstlisting}
+
+%----------------------------------------
+\section*{Questão 8 --- Bits, Recursão e Ordenação}
+\textbf{Enunciado:} (a) Explique por que \texttt{n > 0 \&\& (n \& (n - 1)) == 0} testa se \texttt{n} é potência de 2; (b) diga o que \texttt{f(3)} imprime abaixo e quantos quadros simultâneos existem na \textit{Stack} no ponto mais fundo.
+\begin{lstlisting}
+void f(int n) {
+    if (n <= 0) return;
+    f(n - 1);
+    printf("%d ", n);
+}
+\end{lstlisting}
+
+\textbf{Raciocínio e Solução:}
+\begin{itemize}
+    \item \textbf{(a)} Uma potência de 2 em binário possui exatamente um único bit \texttt{1} (ex.: \texttt{8 = 1000}). Subtrair \texttt{1} transforma esse bit em \texttt{0} e todos os bits à direita em \texttt{1} (\texttt{7 = 0111}). Logo, o AND bit a bit resulta em \texttt{0} se e somente se havia apenas um bit \texttt{1}. Os parênteses em \texttt{(n \& (n - 1))} são obrigatórios pela precedência maior de \texttt{==}.
+    \item \textbf{(b)} Como o \texttt{printf} vem \textbf{depois} da chamada recursiva, a impressão ocorre na volta da pilha: imprime \texttt{1 2 3 }. No ponto mais fundo, existem \textbf{4 quadros ativos} de \texttt{f} simultaneamente na \textit{Stack} (\texttt{f(3)}, \texttt{f(2)}, \texttt{f(1)} e \texttt{f(0)}).
+\end{itemize}

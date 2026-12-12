@@ -1,21 +1,443 @@
 \chapter{Structs e Enums}
 
+Até aqui, sempre que precisávamos armazenar vários valores juntos, recorríamos a vetores e matrizes. Mas essas estruturas têm uma restrição fundamental: todos os seus elementos precisam ser do \textbf{mesmo tipo}. Um vetor guarda apenas notas (\texttt{double}), ou apenas idades (\texttt{int}), ou apenas caracteres (\texttt{char}).
+
+Na prática, porém, quase todo programa real lida com entidades compostas por informações de tipos diferentes. Um aluno possui matrícula (inteiro), nome (string) e média (real); um ponto no plano possui coordenadas \texttt{x} e \texttt{y}; uma data possui dia, mês e ano. Se você vem de Python, talvez esteja acostumado a resolver isso rapidamente com um dicionário ou uma classe simples. Em C, a ferramenta fundamental para agrupar dados diferentes sob um mesmo teto são as \textbf{estruturas} (\texttt{struct}) — que abrem a \textbf{Parte IV}, dedicada à programação modular e à criação de novos tipos de dados.
+
 \section{O que são Estruturas (\texttt{struct})?}
+\label{sec:structs-conceito}
+
+Uma \textbf{estrutura} (\texttt{struct}) é um tipo de dado composto definido pelo próprio programador, capaz de reunir várias variáveis — possivelmente de tipos distintos — dentro de um único bloco contíguo de memória. Cada variável interna recebe um nome próprio e é chamada de \textbf{membro} (ou \textbf{campo}) da estrutura.
+
+Compare as duas abordagens para representar uma turma de alunos:
+
+\begin{itemize}
+    \item \textbf{Sem \texttt{struct} (vetores paralelos):} declaramos três vetores separados (para matrículas, nomes e médias) e precisamos lembrar que o índice \texttt{i} liga os três. Se ordenarmos as médias e esquecermos de trocar os nomes juntos, os dados ficam corrompidos.
+    \item \textbf{Com \texttt{struct}:} criamos um único tipo \texttt{struct Aluno} que contém matrícula, nome e média juntos. Cada aluno passa a ser uma unidade indivisível na memória, que pode ser copiada, passada para funções ou armazenada em um único vetor.
+\end{itemize}
+
+Em termos de memória, vale a mesma regra que aprendemos desde o Capítulo 2: uma variável de uma \texttt{struct} ocupa uma região única na memória, grande o bastante para acomodar todos os seus campos lado a lado.
 
 \section{Declaração e Inicialização de Estruturas}
+\label{sec:structs-declaracao}
+
+Antes de declarar variáveis de uma estrutura, precisamos definir o \textbf{molde} (a definição do novo tipo), informando seu nome e os tipos e nomes de cada campo entre chaves:
+
+\begin{lstlisting}
+struct Aluno {
+    int matricula;
+    char nome[50];
+    double media;
+}; // ATENCAO: ponto e virgula obrigatorio!
+\end{lstlisting}
+
+Observe que definir \texttt{struct Aluno} ainda não reserva memória nenhuma — apenas ensina ao compilador como é a forma de um \texttt{Aluno}. A memória só é reservada quando declaramos variáveis usando esse tipo:
+
+\begin{lstlisting}
+struct Aluno a1;                                   // campos com lixo de memoria
+struct Aluno a2 = {202601, "Maria Silva", 8.75};   // inicializacao posicional
+\end{lstlisting}
+
+Na inicialização posicional, os valores são atribuídos na exata ordem em que os campos foram declarados na definição da \texttt{struct}. A partir do padrão C99, também é possível usar a \textbf{inicialização designada}, indicando explicitamente o nome de cada campo — o que torna o código mais legível e independente da ordem:
+
+\begin{lstlisting}
+struct Aluno a3 = {
+    .nome = "Joao Souza",
+    .media = 9.20,
+    .matricula = 202602
+};
+\end{lstlisting}
+
+Assim como ocorre em vetores, se fizermos uma \textbf{inicialização parcial} (informando apenas alguns campos entre chaves), todos os campos omitidos são automaticamente inicializados com \texttt{0} (ou \texttt{NULL}, no caso de ponteiros):
+
+\begin{lstlisting}
+struct Aluno a4 = {.matricula = 202603}; // nome fica "" e media fica 0.0
+\end{lstlisting}
+
+\begin{errocomum}
+Esquecer o ponto e vírgula (\texttt{;}) logo após a chave de fechamento da \texttt{struct}:
+\begin{lstlisting}
+struct Ponto {
+    double x;
+    double y;
+} // ERRO: faltou ';' aqui!
+
+int main(void) {
+    struct Ponto p;
+    return 0;
+}
+\end{lstlisting}
+Esse erro confunde bastante porque normalmente o compilador acusa o problema na linha \textbf{seguinte} (por exemplo, na declaração de \texttt{main}), e não na própria chave de fechamento. Sempre verifique se a definição da \texttt{struct} termina com \texttt{\};}.
+\end{errocomum}
 
 \section{Acesso aos Membros de uma Estrutura}
+\label{sec:structs-acesso}
+
+Para ler ou modificar um campo específico de uma variável do tipo \texttt{struct}, usamos o \textbf{operador ponto} (\texttt{.}):
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <string.h>
+
+struct Aluno {
+    int matricula;
+    char nome[50];
+    double media;
+};
+
+int main(void) {
+    struct Aluno a;
+    a.matricula = 202610;
+    strcpy(a.nome, "Ana Paula");
+    a.media = 8.5;
+
+    printf("Aluno %d (%s): %.2f\n", a.matricula, a.nome, a.media);
+    return 0;
+}
+\end{lstlisting}
+
+Um recurso muito útil em C é a \textbf{atribuição direta entre structs do mesmo tipo}: escrever \texttt{b = a;} copia automaticamente todos os bytes (e todos os campos, inclusive vetores internos como \texttt{char nome[50]}) de \texttt{a} para \texttt{b}. Por outro lado, o operador \texttt{==} \textbf{não funciona} para comparar duas structs diretamente (pois pode haver bytes de preenchimento entre os campos, como veremos na Seção~\ref{sec:structs-alinhamento}); para comparar duas structs, é preciso comparar campo a campo.
+
+\begin{errocomum}
+Tentar atribuir uma string com \texttt{=} a um campo vetor de caracteres depois da declaração:
+\begin{lstlisting}
+struct Aluno a;
+a.nome = "Ana";         // ERRO de compilacao: vetor nao aceita '='!
+strcpy(a.nome, "Ana");  // CORRETO: copia os caracteres incluindo '\0'
+\end{lstlisting}
+Como \texttt{a.nome} é um vetor \texttt{char[50]} (Capítulo 6), ele só aceita string literal na inicialização com chaves (\texttt{struct Aluno a = \{.nome = "Ana"\};}). Depois disso, é preciso usar \texttt{strcpy} (ou \texttt{strncpy}) — ou ler com \texttt{fgets(a.nome, 50, stdin)}.
+\end{errocomum}
+
+Também podemos \textbf{aninhar estruturas}, colocando uma \texttt{struct} como campo de outra:
+
+\begin{lstlisting}
+struct Data {
+    int dia;
+    int mes;
+    int ano;
+};
+
+struct Aluno {
+    int matricula;
+    struct Data nascimento; // struct aninhada
+};
+
+// Acesso encadeando o operador ponto:
+// aluno.nascimento.ano = 2005;
+\end{lstlisting}
 
 \section{Estruturas e Funções}
+\label{sec:structs-funcoes}
+
+Estruturas podem ser passadas como argumento e devolvidas por funções exatamente como tipos primitivos. Há duas formas principais de passá-las:
+
+\begin{enumerate}
+    \item \textbf{Passagem por valor:} envia uma cópia completa de todos os campos da \texttt{struct} para o quadro da função na \textit{Stack}. Alterações dentro da função \textbf{não} afetam a variável original. Se a \texttt{struct} for grande (por exemplo, contiver um vetor de centenas de bytes), copiar tudo a cada chamada custa tempo e memória na pilha.
+    \item \textbf{Passagem por ponteiro:} envia apenas o endereço da \texttt{struct} (4 ou 8 bytes). É mais eficiente para structs grandes e permite que a função modifique a estrutura original — ou apenas a leia com segurança usando \texttt{const}.
+\end{enumerate}
+
+\begin{lstlisting}
+void exibir_aluno(const struct Aluno *a) {
+    printf("[%d] %s - media: %.2f\n", a->matricula, a->nome, a->media);
+}
+
+void aplicar_bonus(struct Aluno *a, double pontos) {
+    a->media += pontos;
+}
+\end{lstlisting}
+
+Devolver uma \texttt{struct} pequena por valor também é válido em C (por exemplo, \texttt{struct Ponto somar\_pontos(struct Ponto p1, struct Ponto p2)}), já que a cópia é devolvida diretamente para quem chamou a função — sem os riscos de devolver um ponteiro para variável local da \textit{Stack}.
 
 \section{Vetores de Estruturas}
+\label{sec:structs-vetores}
+
+Combinando o que vimos sobre vetores (Capítulo 5), alocação dinâmica (Capítulo 10) e estruturas, podemos representar tabelas e coleções inteiras de registros de forma organizada.
+
+Em um vetor estático na \textit{Stack}:
+
+\begin{lstlisting}
+struct Aluno turma[3] = {
+    {101, "Carlos", 7.5},
+    {102, "Beatriz", 9.0},
+    {103, "Daniel", 6.8}
+};
+
+for (int i = 0; i < 3; i++) {
+    printf("%s: %.1f\n", turma[i].nome, turma[i].media);
+}
+\end{lstlisting}
+
+Quando a quantidade de registros só é conhecida durante a execução, alocamos o vetor de structs na \textit{Heap} com \texttt{malloc} ou \texttt{calloc}:
+
+\begin{lstlisting}
+int n;
+scanf("%d", &n);
+
+struct Aluno *turma = calloc((size_t)n, sizeof(struct Aluno));
+if (turma == NULL) {
+    return 1;
+}
+
+turma[0].matricula = 101;
+strcpy(turma[0].nome, "Carlos");
+turma[0].media = 7.5;
+
+free(turma);
+turma = NULL;
+\end{lstlisting}
+
+Observe a cadeia de acesso: \texttt{turma[i]} é uma variável do tipo \texttt{struct Aluno}, e por isso usamos o operador ponto (\texttt{.}) logo depois dos colchetes (\texttt{turma[i].media}).
 
 \section{Ponteiros para Estruturas}
+\label{sec:structs-ponteiros}
+
+Quando temos um ponteiro para uma estrutura (seja recebido em uma função, seja alocado na \textit{Heap}), como acessamos seus campos? Pela regra geral de ponteiros do Capítulo 8, precisaríamos desreferenciar o ponteiro primeiro e só depois aplicar o ponto: \texttt{(*p).campo}.
+
+Como essa notação com parênteses aparece o tempo todo em C, a linguagem oferece um atalho mais limpo e idiomático: o \textbf{operador seta} (\texttt{->}):
+
+\begin{lstlisting}
+struct Ponto {
+    double x;
+    double y;
+};
+
+struct Ponto *p = malloc(sizeof(struct Ponto));
+if (p != NULL) {
+    (*p).x = 3.0;  // forma explicita
+    p->y = 4.0;    // forma idiomática equivalente: (*p).y = 4.0
+    printf("(%.1f, %.1f)\n", p->x, p->y);
+    free(p);
+}
+\end{lstlisting}
+
+Guarde uma regra visual simples para nunca confundir \texttt{.} e \texttt{->}:
+\begin{itemize}
+    \item Use \textbf{ponto} (\texttt{.}) quando o lado esquerdo é a própria \texttt{struct} (ex.: \texttt{a.media}, \texttt{turma[i].media}).
+    \item Use \textbf{seta} (\texttt{->}) quando o lado esquerdo é um \textbf{ponteiro} para a \texttt{struct} (ex.: \texttt{p->media}).
+\end{itemize}
+
+\begin{errocomum}
+Escrever \texttt{*p.campo} sem parênteses, acreditando que equivale a \texttt{(*p).campo}:
+\begin{lstlisting}
+struct Ponto *p = malloc(sizeof(struct Ponto));
+*p.x = 1.0;   // ERRO: '.' tem precedencia maior que '*'!
+(*p).x = 1.0; // CORRETO
+p->x = 1.0;   // CORRETO e preferivel
+\end{lstlisting}
+Em C, o operador ponto (\texttt{.}) é avaliado antes do asterisco (\texttt{*}): o compilador interpreta \texttt{*p.x} como \texttt{*(p.x)}, tentando acessar o campo \texttt{x} de um ponteiro \texttt{p} — o que falha na compilação. Sempre use \texttt{p->x}.
+\end{errocomum}
 
 \section{O Operador \texttt{typedef}}
+\label{sec:structs-typedef}
+
+Escrever a palavra \texttt{struct} toda vez que declaramos uma variável ou um parâmetro (\texttt{struct Aluno a1;}, \texttt{const struct Aluno *a}) torna o código verboso. O operador \texttt{typedef} resolve isso permitindo criar um \textbf{apelido} (sinônimo) para qualquer tipo existente:
+
+\begin{lstlisting}
+typedef unsigned long tamanho_t; // exemplo simples de apelido
+
+typedef struct {
+    int matricula;
+    char nome[50];
+    double media;
+} Aluno; // agora 'Aluno' equivale a 'struct { ... }'
+\end{lstlisting}
+
+Com esse \texttt{typedef}, podemos declarar variáveis e ponteiros diretamente pelo apelido:
+
+\begin{lstlisting}
+Aluno a1 = {202601, "Maria", 8.8};
+Aluno *ptr = &a1;
+\end{lstlisting}
+
+Há um detalhe muito importante quando queremos que uma estrutura aponte para outra estrutura do \textbf{mesmo tipo} — o que será a base de listas encadeadas, pilhas dinâmicas e árvores no Capítulo 13. Dentro das chaves da \texttt{struct}, o apelido final (\texttt{No}) ainda não existe; por isso, damos também um nome (\textit{tag}) após \texttt{struct}:
+
+\begin{lstlisting}
+typedef struct no {
+    int valor;
+    struct no *prox; // dentro da struct, ainda usamos 'struct no *'
+} No;
+\end{lstlisting}
+
+\begin{observacao}
+O \texttt{typedef} não cria um tipo magicamente diferente: ele apenas define um sinônimo para facilitar a leitura. Em muitos projetos em C, também é comum usar o sufixo \texttt{\_t} (como \texttt{node\_t}, \texttt{stack\_t}, \texttt{queue\_t}) ou inicial maiúscula (\texttt{Aluno}, \texttt{Graph}) para diferenciar rapidamente tipos definidos com \texttt{typedef} de variáveis comuns.
+\end{observacao}
 
 \section{Enumerações (\texttt{enum})}
+\label{sec:enums}
+
+Muitas vezes, uma variável não representa uma quantidade numérica contínua, mas sim um conjunto pequeno e bem definido de \textbf{estados ou opções} — como os dias da semana, os naipes de um baralho, o estado de um pedido ou o código de retorno de uma função.
+
+Sem um recurso próprio, acabaríamos espalhando ``números mágicos'' pelo código (como \texttt{if (status == 2)}), que ninguém lembra o que significam semanas depois. Para dar nomes claros a essas constantes inteiras, C oferece as \textbf{enumerações} (\texttt{enum}):
+
+\begin{lstlisting}
+typedef enum {
+    PENDENTE,   // vale 0 por padrao
+    PROCESSANDO,// vale 1
+    CONCLUIDO,  // vale 2
+    CANCELADO   // vale 3
+} StatusPedido;
+\end{lstlisting}
+
+Por padrão, o compilador numera as constantes sequencialmente a partir de \texttt{0}. Também podemos atribuir valores inteiros específicos a qualquer constante (útil para códigos de erro ou menus); as constantes seguintes sem valor explícito continuam contando a partir da anterior:
+
+\begin{lstlisting}
+typedef enum {
+    ERR_OK = 0,
+    ERR_CHEIA = -1,
+    ERR_VAZIA = -2
+} CodigoErro;
+\end{lstlisting}
+
+Enumerações combinam naturalmente com a estrutura \texttt{switch} (Capítulo 3), deixando o fluxo de decisão autoexplicativo:
+
+\begin{lstlisting}
+StatusPedido status = PROCESSANDO;
+
+switch (status) {
+    case PENDENTE:
+        printf("Aguardando inicio.\n");
+        break;
+    case PROCESSANDO:
+        printf("Pedido em andamento.\n");
+        break;
+    case CONCLUIDO:
+        printf("Pedido finalizado.\n");
+        break;
+    case CANCELADO:
+        printf("Pedido cancelado.\n");
+        break;
+}
+\end{lstlisting}
 
 \section{Alinhamento e Preenchimento de Estruturas}
+\label{sec:structs-alinhamento}
+
+Considere a estrutura abaixo e tente prever quantos bytes \texttt{sizeof(struct ExemploA)} devolve em um computador típico de 64 bits (onde \texttt{char} ocupa 1 byte e \texttt{int} ocupa 4 bytes):
+
+\begin{lstlisting}
+struct ExemploA {
+    char a; // 1 byte
+    int b;  // 4 bytes
+    char c; // 1 byte
+};
+\end{lstlisting}
+
+À primeira vista, esperaríamos $1 + 4 + 1 = 6$ bytes. Porém, ao exibir \texttt{sizeof(struct ExemploA)} com \texttt{printf("\%zu\textbackslash n", ...)}, o resultado típico é \textbf{12 bytes}!
+
+Isso não é um erro do compilador: é consequência do \textbf{alinhamento de memória} (\textit{alignment}) e do \textbf{preenchimento} (\textit{padding}). Processadores modernos leem a memória com muito mais eficiência quando um dado de 4 bytes (como um \texttt{int}) está armazenado em um endereço múltiplo de 4. Para garantir essa regra, o compilador insere bytes vazios não utilizados (\textit{padding}) entre os campos e ao final da estrutura (para que, em um vetor de structs, o próximo elemento também comece alinhado).
+
+Agora compare \texttt{ExemploA} com a mesma estrutura escrita com os campos apenas \textbf{reordenados} do maior para o menor:
+
+\begin{lstlisting}
+struct ExemploB {
+    int b;  // 4 bytes
+    char a; // 1 byte
+    char c; // 1 byte
+};
+\end{lstlisting}
+
+Veja a diferença na disposição física dos bytes na memória:
+
+\begin{center}
+\footnotesize
+\texttt{
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\multicolumn{12}{|c|}{\textbf{struct ExemploA} (12 bytes: 6 bytes úteis + 6 bytes de \textit{padding})} \\
+\hline
+a & \textit{pad} & \textit{pad} & \textit{pad} & b & b & b & b & c & \textit{pad} & \textit{pad} & \textit{pad} \\
+\hline
+\end{tabular}
+}
+
+\vspace{0.4em}
+
+\texttt{
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+\multicolumn{8}{|c|}{\textbf{struct ExemploB} (8 bytes: apenas 2 bytes de \textit{padding})} \\
+\hline
+b & b & b & b & a & c & \textit{pad} & \textit{pad} \\
+\hline
+\end{tabular}
+}
+\end{center}
+
+Em \texttt{ExemploB}, os dois \texttt{char} ficam juntos logo após o \texttt{int}, reduzindo o tamanho total de 12 para \textbf{8 bytes} — uma economia de 33\% sem mudar nenhum dado, algo muito relevante quando alocamos vetores com milhões de estruturas na \textit{Heap}.
+
+\begin{observacao}
+Por causa do \textit{padding}: (1) \textbf{nunca} calcule o tamanho de uma \texttt{struct} somando os tipos de cabeça — use sempre \texttt{sizeof(Tipo)}; e (2) esses bytes extras contêm lixo não inicializado, razão pela qual comparar duas structs com \texttt{memcmp} ou esperar igualdade bit a bit pode falhar mesmo quando todos os campos têm valores idênticos.
+\end{observacao}
 
 \section{Erros Comuns}
+\label{sec:structs-erros}
+
+Reunimos abaixo os equívocos mais frequentes ao trabalhar com \texttt{struct} e \texttt{enum} em C:
+
+\begin{itemize}
+    \item Esquecer o ponto e vírgula (\texttt{;}) após a chave de fechamento da definição da \texttt{struct}.
+    \item Tentar atribuir uma string com \texttt{=} a um campo \texttt{char[]} após a declaração (\texttt{a.nome = "Ana";}) em vez de usar \texttt{strcpy}.
+    \item Confundir o operador ponto (\texttt{.}) com o operador seta (\texttt{->}) ao alternar entre variáveis e ponteiros.
+    \item Escrever \texttt{*p.campo} sem parênteses — o compilador entende como \texttt{*(p.campo)}.
+    \item Tentar comparar duas variáveis de \texttt{struct} com \texttt{a == b} (C exige comparação campo a campo em uma função própria).
+    \item Assumir que \texttt{sizeof(struct ...)} é igual à soma exata dos tamanhos dos campos, ignorando o preenchimento (\textit{padding}).
+    \item Esquecer o nome da \textit{tag} em structs autorreferenciadas (\texttt{struct no *prox;}) antes do apelido do \texttt{typedef} ter sido definido.
+\end{itemize}
+
+\section*{Resumo do Capítulo}
+
+Neste capítulo, iniciamos a Parte IV dando o passo fundamental para modelar problemas complexos em C: criar nossos próprios tipos de dados compostos. Vimos como \texttt{struct} agrupa campos heterogêneos em um único bloco contíguo de memória, como inicializar e acessar membros com \texttt{.} e \texttt{->}, e por que passar ponteiros (\texttt{const Tipo *} ou \texttt{Tipo *}) evita cópias caras na \textit{Stack} e permite modificações diretas. Também vimos como \texttt{typedef} limpa a sintaxe dos nossos tipos, como \texttt{enum} substitui números mágicos por constantes legíveis, e como o alinhamento de memória (\textit{padding}) influencia o tamanho real de uma estrutura.
+
+Com \texttt{struct}, \texttt{enum}, ponteiros e alocação dinâmica em mãos, estamos prontos para o Capítulo 12, no qual aprenderemos a dividir um programa grande em vários arquivos (\texttt{.h} e \texttt{.c}) com compilação separada.
+
+\begin{objetivos}
+\begin{itemize}
+    \item Definir, declarar e inicializar estruturas (\texttt{struct}) de forma posicional, designada e parcial.
+    \item Acessar membros usando corretamente o operador ponto (\texttt{.}) e o operador seta (\texttt{->}).
+    \item Passar estruturas para funções por valor e por ponteiro (usando \texttt{const} quando apenas leitura).
+    \item Criar e manipular vetores estáticos e dinâmicos de estruturas na \textit{Heap}.
+    \item Utilizar \texttt{typedef} para criar apelidos de tipos, incluindo estruturas autorreferenciadas.
+    \item Declarar e utilizar enumerações (\texttt{enum}) em conjunto com \texttt{switch}.
+    \item Explicar o que é alinhamento e preenchimento (\textit{padding}) e por que \texttt{sizeof} deve sempre ser usado.
+\end{itemize}
+\end{objetivos}
+
+\section*{Exercícios}
+
+\begin{exercicio}
+
+\subsection*{Exercício 1 --- Fixação}
+Crie uma estrutura \texttt{typedef struct \{ double x; double y; \} Ponto;} e escreva uma função \texttt{double distancia(const Ponto *a, const Ponto *b)} que calcule e devolva a distância euclidiana entre dois pontos (use \texttt{sqrt} de \texttt{<math.h>}). Teste em \texttt{main} lendo dois pontos do usuário.
+
+\subsection*{Exercício 2 --- Aplicação (Structs e Funções)}
+Defina uma estrutura \texttt{Produto} contendo código (\texttt{int}), nome (\texttt{char[40]}) e preço (\texttt{double}). Escreva duas funções: \texttt{void aplicar\_desconto(Produto *p, double percentual)}, que reduz o preço do produto original, e \texttt{void exibir\_produto(const Produto *p)}. Teste ambas em \texttt{main}.
+
+\subsection*{Exercício 3 --- Ponteiros e Alocação de Struct}
+Escreva uma função \texttt{Produto *criar\_produto(int codigo, const char *nome, double preco)} que aloque um único \texttt{Produto} na \textit{Heap} com \texttt{malloc}, preencha seus campos (usando \texttt{->} e \texttt{strcpy}) e devolva o ponteiro. Em \texttt{main}, exiba o produto e libere a memória corretamente com \texttt{free}.
+
+\subsection*{Exercício 4 --- Enumerações e \texttt{switch}}
+Crie um \texttt{typedef enum \{ CADASTRAR = 1, LISTAR, BUSCAR, SAIR = 0 \} OpcaoMenu;}. Escreva um laço \texttt{do-while} que leia uma opção inteira do usuário e utilize um \texttt{switch} com os nomes da enumeração para exibir a ação correspondente até que o usuário escolha \texttt{SAIR}.
+
+\subsection*{Exercício 5 --- Integrador (Cadastro Dinâmico de Alunos)}
+Defina o tipo \texttt{Aluno} com matrícula (\texttt{int}), nome (\texttt{char[50]}) e duas notas (\texttt{double n1, n2}). Leia a quantidade \texttt{n} de alunos, aloque um vetor dinâmico \texttt{Aluno *} na \textit{Heap} com \texttt{calloc}, leia os dados de cada aluno e implemente uma função \texttt{const Aluno *melhor\_aluno(const Aluno *turma, int n)} que devolva um ponteiro para o aluno com maior média. Ao final, exiba o nome e a média do melhor aluno e libere o vetor.
+
+\subsection*{Exercício 6 --- Desafio (Alinhamento e \textit{Padding})}
+Declare duas estruturas com exatamente os mesmos campos, mas em ordens diferentes:
+\begin{lstlisting}
+struct Desalinhada {
+    char c1;
+    double d;
+    char c2;
+    int i;
+};
+
+struct Compacta {
+    double d;
+    int i;
+    char c1;
+    char c2;
+};
+\end{lstlisting}
+Escreva um programa que imprima \texttt{sizeof(struct Desalinhada)} e \texttt{sizeof(struct Compacta)} usando \texttt{\%zu}. Em seguida, explique por que os dois valores diferem e desenhe o mapa aproximado de bytes (incluindo os bytes de \textit{padding}) de cada uma delas.
+
+\end{exercicio}

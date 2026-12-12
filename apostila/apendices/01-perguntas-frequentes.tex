@@ -1,1 +1,67 @@
 \chapter{Perguntas Frequentes}
+
+Este apêndice reúne as dúvidas mais recorrentes trazidas pelos alunos durante as sessões de monitoria. Sempre que travar em um comportamento aparentemente ``estranho'' da linguagem C, vale consultar esta lista antes de buscar soluções complicadas.
+
+\section{Fundamentos, Tipos e Entrada/Saída}
+\label{sec:faq-fundamentos}
+
+\subsection*{Por que \texttt{5 / 2} resulta em \texttt{2} em vez de \texttt{2.5}?}
+Em C, quando os dois operandos da divisão são inteiros (\texttt{int}), o compilador realiza uma \textbf{divisão inteira} e descarta a parte fracionária. Para obter resultado real, converta ao menos um dos operandos para \texttt{double} ou \texttt{float} (Capítulo 2):
+\begin{lstlisting}
+double r = (double)5 / 2; // resulta em 2.5
+double s = 5.0 / 2;       // tambem resulta em 2.5
+\end{lstlisting}
+
+\subsection*{Por que o segundo \texttt{scanf("\%c")} ou \texttt{fgets} é ``pulado''?}
+Quando você digita um número e pressiona \texttt{Enter}, o \texttt{scanf("\%d", \&n)} lê apenas os dígitos e deixa o caractere de quebra de linha \texttt{'\textbackslash n'} parado no \textit{buffer} de entrada (\texttt{stdin}). A chamada seguinte a \texttt{scanf("\%c", \&c)} ou \texttt{fgets} consome imediatamente esse \texttt{'\textbackslash n'} restante em vez de esperar nova digitação.
+
+Para \texttt{scanf("\%c")}, coloque um espaço antes do especificador (\texttt{scanf(" \%c", \&c)}) para ignorar espaços e quebras de linha pendentes. Antes de usar \texttt{fgets} após um \texttt{scanf}, limpe o restante da linha:
+\begin{lstlisting}
+int ch;
+while ((ch = getchar()) != '\n' && ch != EOF); // descarta o '\n' pendente
+\end{lstlisting}
+
+\subsection*{Por que o compilador reclama de \texttt{\%d} com \texttt{sizeof} e \texttt{strlen}?}
+Tanto o operador \texttt{sizeof} quanto a função \texttt{strlen} devolvem um inteiro sem sinal do tipo \texttt{size\_t}, cujo tamanho varia conforme a arquitetura (32 ou 64 bits). O especificador padrão e portável para \texttt{size\_t} no \texttt{printf} é \texttt{\%zu} (Capítulo 6):
+\begin{lstlisting}
+printf("Tamanho: %zu\n", strlen(texto));
+\end{lstlisting}
+
+\section{Ponteiros, Vetores e Strings}
+\label{sec:faq-ponteiros}
+
+\subsection*{Por que \texttt{scanf} precisa de \texttt{\&} em \texttt{int}, mas não em strings?}
+O \texttt{scanf} precisa do \textbf{endereço de memória} onde deve gravar o dado lido (Capítulo 8). Uma variável comum (\texttt{int idade;}) exige \texttt{\&idade} para passar seu endereço. Já uma string é um vetor de \texttt{char} (\texttt{char nome[50];}), e o nome de um vetor, usado sozinho em uma expressão, já equivale ao endereço do seu primeiro elemento (\texttt{\&nome[0]}).
+
+\subsection*{Qual a diferença entre \texttt{char s[] = "oi";} e \texttt{char *s = "oi";}?}
+A primeira forma cria um \textbf{vetor modificável} na \textit{Stack} e copia \texttt{'o'}, \texttt{'i'} e \texttt{'\textbackslash 0'} para dentro dele (\texttt{s[0] = 'O';} é válido). A segunda forma cria apenas um \textbf{ponteiro} na \textit{Stack} apontando diretamente para a string literal no segmento somente leitura \textit{Text} (Capítulo 9) — tentar modificá-la causa \textit{Segmentation Fault}. Por isso, use sempre \texttt{const char *s = "oi";} no segundo caso.
+
+\subsection*{Por que \texttt{sizeof(v)} funciona em \texttt{main}, mas dá errado dentro de uma função?}
+Dentro do mesmo escopo onde \texttt{int v[10];} foi declarado, \texttt{sizeof(v)} devolve o tamanho total do vetor ($10 \times 4 = 40$ bytes). Porém, quando \texttt{v} é passado como parâmetro (\texttt{void f(int v[])}), o parâmetro na verdade é tratado pelo compilador como um ponteiro \texttt{int *v}, e \texttt{sizeof(v)} passa a devolver apenas o tamanho de um ponteiro (8 bytes em 64 bits). Por isso sempre passamos o tamanho como parâmetro separado (Capítulo 5).
+
+\subsection*{Quando devo usar ponteiro duplo (\texttt{**}) em uma função?}
+Sempre que a função precisar \textbf{modificar o próprio endereço} guardado por uma variável ponteiro do chamador (Capítulos 10 e 13) — por exemplo, para alocar um vetor via parâmetro (\texttt{void arrRand(int **arr, int n)}) ou atualizar a cabeça de uma lista encadeada (\texttt{void inserir\_inicio(No **cabeca, int val)}).
+
+\section{Memória e Alocação Dinâmica}
+\label{sec:faq-memoria}
+
+\subsection*{Preciso fazer \textit{cast} no retorno de \texttt{malloc}?}
+Em C (diferente de C++), \textbf{não}. A função \texttt{malloc} devolve \texttt{void *}, que é convertido automaticamente para qualquer tipo de ponteiro. Omitir o \textit{cast} é até uma boa prática em C, pois evita mascarar o aviso caso você esqueça de incluir \texttt{<stdlib.h>}.
+
+\subsection*{Se o sistema operacional libera tudo ao fim, por que chamar \texttt{free}?}
+Embora o sistema operacional recupere toda a memória do processo quando ele termina, programas reais (servidores, jogos, sistemas operacionais) rodam por horas ou dias sem parar — vazamentos repetidos acabam esgotando a RAM. Além disso, aprender a gerenciar o ciclo de vida com \texttt{free} garante que funções auxiliares não deixem lixo na \textit{Heap} ao serem chamadas milhares de vezes em laços.
+
+\subsection*{Qual a diferença prática entre \textit{Stack} e \textit{Heap}?}
+A \textit{Stack} é automática, muito rápida e pequena (poucos megabytes); suas variáveis locais morrem assim que a função retorna. A \textit{Heap} é grande e seus blocos sobrevivem ao retorno das funções, mas exige alocação (\texttt{malloc}/\texttt{calloc}) e liberação (\texttt{free}) manuais via ponteiros (Capítulos 9 e 10).
+
+\section{Structs, Modularização e Compilação}
+\label{sec:faq-modularizacao}
+
+\subsection*{Quando usar ponto (\texttt{.}) e quando usar seta (\texttt{->}) em structs?}
+Use o operador ponto (\texttt{.}) quando tiver a própria variável ou elemento de vetor (como \texttt{aluno.nota} ou \texttt{turma[i].nota}). Use a seta (\texttt{->}) quando tiver um \textbf{ponteiro} para a estrutura (\texttt{p->nota}, equivalente a \texttt{(*p).nota}).
+
+\subsection*{Posso fazer \texttt{\#include "arquivo.c"} para juntar meus módulos?}
+Não. Inclua sempre apenas arquivos \texttt{.h} protegidos por \textit{include guards} (Capítulo 12) e passe todos os arquivos \texttt{.c} juntos ao compilador (\texttt{gcc main.c modulo.c -o prog}). Incluir um \texttt{.c} dentro de outro gera símbolos duplicados (\textit{multiple definition}) ao compilar separadamente.
+
+\subsection*{Por que \texttt{-lm} precisa ir no final do comando do GCC no Linux?}
+O \textit{linker} percorre os arquivos e bibliotecas da esquerda para a direita procurando resolver referências pendentes. Se \texttt{-lm} vier antes do arquivo \texttt{.c} ou \texttt{.o} que chama \texttt{sqrt}, o \textit{linker} ainda não sabe que precisa de \texttt{sqrt} e descarta a biblioteca matemática. Coloque as bibliotecas (\texttt{-lm}) sempre após os arquivos do projeto.
