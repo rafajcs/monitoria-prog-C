@@ -1,1 +1,128 @@
 \chapter{Erros Clássicos em C}
+
+Em C, grande parte dos erros mais graves não impede o código de compilar — eles se manifestam silenciosamente como resultados absurdos, corrupção de memória ou travamentos (\textit{Segmentation Fault}). Este apêndice reúne um catálogo rápido de consulta com o sintoma, a causa e a correção dos erros mais comuns ao longo da disciplina.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Sintoma típico} & \textbf{Causa provável} & \textbf{Onde conferir} \\
+\hline
+\textit{Segmentation fault} & Ponteiro nulo/não inic., \texttt{v[n]}, alterar literal & Seções B.2 e B.3 \\
+\hline
+Valor impresso é ``lixo'' & Variável local ou vetor sem inicialização & Cap. 2 e Cap. 5 \\
+\hline
+\texttt{if} sempre entra ou nunca entra & \texttt{=} no lugar de \texttt{==}, precedência de \texttt{\&} & Seção B.1 \\
+\hline
+\texttt{undefined reference} & Faltou \texttt{.c}/\texttt{.o} no \texttt{gcc} ou faltou \texttt{-lm} & Seção B.4 \\
+\hline
+\texttt{multiple definition} & Definição no \texttt{.h} ou \texttt{\#include "algo.c"} & Seção B.4 \\
+\hline
+\end{tabular}
+\end{center}
+
+\section{Sintaxe, Tipos e Operadores}
+\label{sec:err-sintaxe}
+
+\begin{errocomum}
+\textbf{Atribuição (\texttt{=}) dentro de condição e precedência de operadores bit a bit}
+\begin{lstlisting}
+if (x = 0)        { /* ERRADO: atribui 0 e a condicao sempre e falsa */ }
+if (x == 0)       { /* CORRETO */ }
+
+if (reg & 4 == 4)   { /* ERRADO: == vem antes de &! */ }
+if ((reg & 4) != 0) { /* CORRETO */ }
+\end{lstlisting}
+\end{errocomum}
+
+\begin{errocomum}
+\textbf{Módulo negativo ao girar índices circulares e esquecer \texttt{;} após \texttt{struct}}
+\begin{lstlisting}
+int ant = (i - 1) % n;     // ERRADO quando i == 0: resulta em -1!
+int ant = (i - 1 + n) % n; // CORRETO: sempre em [0, n - 1]
+
+struct Ponto { double x, y; } // ERRADO: faltou ';' apos '}'
+\end{lstlisting}
+\end{errocomum}
+
+\section{Vetores, Strings e Entrada/Saída}
+\label{sec:err-vetores-strings}
+
+\begin{errocomum}
+\textbf{Acesso fora dos limites (\textit{off-by-one}) e esquecer \texttt{\&} no \texttt{scanf}}
+\begin{lstlisting}
+int v[5];
+for (int i = 0; i <= 5; i++) { v[i] = 0; } // ERRADO: v[5] invade memoria vizinha!
+for (int i = 0; i < 5; i++)  { v[i] = 0; } // CORRETO: indices validos de 0 a 4
+
+int x;
+scanf("%d", x);  // ERRADO: passa lixo em vez do endereco!
+scanf("%d", &x); // CORRETO
+\end{lstlisting}
+\end{errocomum}
+
+\begin{errocomum}
+\textbf{Strings: esquecer \texttt{'\textbackslash 0'}, comparar com \texttt{==} ou alterar literal}
+\begin{lstlisting}
+char *copia = malloc(strlen(orig));     // ERRADO: faltou + 1 para o '\0'
+char *copia = malloc(strlen(orig) + 1); // CORRETO
+
+if (s1 == s2)            // ERRADO: compara enderecos, nao texto
+if (strcmp(s1, s2) == 0) // CORRETO
+
+char *msg = "ola";
+msg[0] = 'O';            // ERRADO: literal vive em memoria somente leitura!
+\end{lstlisting}
+\end{errocomum}
+
+\section{Ponteiros e Memória Dinâmica}
+\label{sec:err-memoria}
+
+\begin{errocomum}
+\textbf{Ponteiro não inicializado, \texttt{malloc} sem \texttt{sizeof} e retorno de variável local}
+\begin{lstlisting}
+int *p;
+*p = 10;                          // ERRADO: p contem lixo de memoria
+
+int *v = malloc(10);              // ERRADO: aloca 10 bytes, nao 10 ints!
+int *v = malloc(10 * sizeof(int));// CORRETO
+
+int *f(void) {
+    int local = 5;
+    return &local;                // ERRADO: local morre no return (dangling pointer)
+}
+\end{lstlisting}
+\end{errocomum}
+
+\begin{errocomum}
+\textbf{\texttt{realloc} direto, \textit{use-after-free} e ordem inversa ao liberar matriz}
+\begin{lstlisting}
+// 1) realloc sem ponteiro auxiliar perde o bloco antigo se retornar NULL
+int *tmp = realloc(v, novo_tam * sizeof(int));
+if (tmp != NULL) { v = tmp; }
+
+// 2) Liberar no de lista antes de salvar o proximo (use-after-free)
+while (atual != NULL) {
+    No *prox = atual->prox; // salve ANTES!
+    free(atual);
+    atual = prox;
+}
+
+// 3) Matriz int **: libere primeiro as linhas, depois o vetor de ponteiros
+for (int i = 0; i < lin; i++) free(mat[i]);
+free(mat);
+\end{lstlisting}
+\end{errocomum}
+
+\section{Modularização e Linkagem}
+\label{sec:err-modularizacao}
+
+\begin{errocomum}
+\textbf{Erros clássicos de múltiplos arquivos}
+\begin{itemize}
+    \item \textbf{Esquecer \textit{include guards} (\texttt{\#ifndef / \#define / \#endif}):} gera erro de redefinição de \texttt{struct}/\texttt{typedef} quando o mesmo \texttt{.h} é incluído indiretamente duas vezes.
+    \item \textbf{Definir variável global ou corpo de função no \texttt{.h}:} provoca \texttt{multiple definition} na linkagem. Use \texttt{extern} no \texttt{.h} e defina em apenas um \texttt{.c}.
+    \item \textbf{Fazer \texttt{\#include "modulo.c"}:} duplica definições; inclua apenas \texttt{.h} e passe todos os \texttt{.c} ao compilador.
+    \item \textbf{Esquecer módulo ou biblioteca (\texttt{-lm}) no comando \texttt{gcc}:} provoca \texttt{undefined reference}.
+\end{itemize}
+\end{errocomum}

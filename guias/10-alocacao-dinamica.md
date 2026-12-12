@@ -3,7 +3,7 @@ layout: default
 title: 10. Alocação Dinâmica
 ---
 
-[🏠 Início](../README.md) | [⬅️ Anterior: Organização da Memória](09-organizacao-da-memoria.md)
+[🏠 Início](../README.md) | [⬅️ Anterior: Organização da Memória](09-organizacao-da-memoria.md) | [Próximo ➡️](11-structs-e-enums.md)
 
 ---
 

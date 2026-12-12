@@ -1,17 +1,357 @@
 \chapter{Modularização}
 
+Até aqui, todos os nossos programas foram escritos dentro de um único arquivo \texttt{.c}. Para exercícios curtos de 30 ou 50 linhas, essa abordagem funciona perfeitamente. Mas imagine um projeto real — um jogo, um simulador, um sistema de cadastro completo — com milhares de linhas de código, dezenas de \texttt{struct}s e centenas de funções: manter tudo em um único arquivo torna o código difícil de ler, lento para recompilar e praticamente impossível de desenvolver em equipe sem gerar conflitos a todo instante.
+
+Na verdade, você já usa modularização desde o Capítulo 1, mesmo sem escrever múltiplos arquivos: toda vez que escreve \texttt{\#include <stdio.h>} ou \texttt{\#include <string.h>}, está utilizando módulos prontos da biblioteca padrão, separados entre sua \textbf{interface} (os arquivos \texttt{.h}) e sua \textbf{implementação} (já compilada dentro da biblioteca do sistema). Neste capítulo, vamos aprender a aplicar exatamente essa mesma divisão nos nossos próprios projetos em C.
+
 \section{Organização de um Projeto em C}
+\label{sec:mod-organizacao}
+
+Modularizar um programa significa dividi-lo em unidades independentes e coesas — os \textbf{módulos} — em que cada módulo assume uma responsabilidade bem definida. Em C, um módulo bem organizado normalmente é composto por um par de arquivos:
+
+\begin{itemize}
+    \item um \textbf{arquivo de cabeçalho} (\texttt{.h}), que funciona como o ``cardápio'' ou contrato público do módulo: declara os tipos, constantes e protótipos de funções que outros arquivos podem usar;
+    \item um \textbf{arquivo de implementação} (\texttt{.c}), que contém o código real (o ``como fazer'') de cada função prometida no \texttt{.h}.
+\end{itemize}
+
+Em um projeto pequeno ou médio, uma estrutura típica de diretórios e arquivos costuma seguir este formato:
+
+\begin{terminal}
+meu_projeto/
+|-- main.c
+|-- aluno.h
+|-- aluno.c
+|-- turma.h
+`-- turma.c
+\end{terminal}
+
+Observe a separação de papéis: \texttt{main.c} coordena o fluxo principal do programa (menu, leitura de entrada, chamadas de alto nível) sem precisar conhecer os detalhes internos de como uma turma é armazenada ou ordenada; já \texttt{aluno.c} e \texttt{turma.c} concentram suas respectivas lógicas, podendo ser testados, corrigidos e até reaproveitados em outros projetos.
 
 \section{Arquivos de Cabeçalho (\texttt{.h})}
+\label{sec:mod-headers}
+
+Um arquivo de cabeçalho (\textit{header file}, extensão \texttt{.h}) é destinado a \textbf{compartilhar declarações} entre diferentes arquivos \texttt{.c}. Ao incluirmos um \texttt{.h} com \texttt{\#include}, o pré-processador de C literalmente copia todo o conteúdo daquele arquivo para dentro do \texttt{.c} antes da compilação começar.
+
+Por esse motivo, há uma regra clara sobre o que \textbf{deve} e o que \textbf{não deve} aparecer em um arquivo \texttt{.h}:
+
+\begin{itemize}
+    \item \textbf{O que vai no \texttt{.h}:} diretivas \texttt{\#define} de constantes públicas, definições de tipos (\texttt{struct}, \texttt{enum}, \texttt{typedef}), protótipos das funções públicas e, quando estritamente necessário, declarações \texttt{extern} de variáveis globais.
+    \item \textbf{O que NÃO vai no \texttt{.h}:} corpos de funções comuns e definições de variáveis globais — se dois arquivos \texttt{.c} incluírem o mesmo \texttt{.h} com um corpo de função ou variável global definida ali, o compilador gerará código duplicado e a linkagem falhará.
+\end{itemize}
+
+Veja um exemplo limpo de arquivo de cabeçalho, \texttt{ponto.h}:
+
+\begin{lstlisting}
+#ifndef PONTO_H
+#define PONTO_H
+
+typedef struct {
+    double x;
+    double y;
+} Ponto;
+
+double distancia(const Ponto *a, const Ponto *b);
+void deslocar(Ponto *p, double dx, double dy);
+
+#endif /* PONTO_H */
+\end{lstlisting}
+
+Repare também na diferença entre as duas formas da diretiva \texttt{\#include}:
+
+\begin{itemize}
+    \item \texttt{\#include <stdio.h>} (com colchetes angulares): instrui o compilador a procurar o cabeçalho nos diretórios padrão do sistema e da biblioteca padrão.
+    \item \texttt{\#include "ponto.h"} (com aspas duplas): instrui o compilador a procurar primeiro no diretório do projeto (onde está o arquivo \texttt{.c} atual) e só depois nos diretórios do sistema.
+\end{itemize}
 
 \section{Arquivos de Implementação (\texttt{.c})}
+\label{sec:mod-implementacao}
+
+O arquivo de implementação (\texttt{.c}) é onde escrevemos os corpos das funções declaradas no cabeçalho correspondente. Uma boa prática indispensável é que todo módulo \texttt{modulo.c} inclua \textbf{seu próprio} \texttt{modulo.h} logo na primeira linha:
+
+\begin{lstlisting}
+#include "ponto.h"
+#include <math.h>
+
+static double quadrado(double v) {
+    return v * v;
+}
+
+double distancia(const Ponto *a, const Ponto *b) {
+    double dx = b->x - a->x;
+    double dy = b->y - a->y;
+    return sqrt(quadrado(dx) + quadrado(dy));
+}
+
+void deslocar(Ponto *p, double dx, double dy) {
+    p->x += dx;
+    p->y += dy;
+}
+\end{lstlisting}
+
+Incluir \texttt{"ponto.h"} dentro de \texttt{ponto.c} traz duas vantagens imediatas: permite que \texttt{ponto.c} enxergue o tipo \texttt{Ponto} definido no cabeçalho e obriga o compilador a conferir se os protótipos do \texttt{.h} batem exatamente com as assinaturas implementadas no \texttt{.c}. Se você alterar o tipo de um parâmetro no \texttt{.c} e esquecer de atualizar o \texttt{.h}, o compilador acusará o erro na hora.
+
+Observe ainda a palavra-chave \texttt{static} antes da função auxiliar \texttt{quadrado}: assim como vimos para variáveis no Capítulo 9, aplicada fora de funções (no nível do arquivo), \texttt{static} restringe a visibilidade da função ou variável global \textbf{apenas ao arquivo \texttt{.c} atual} (\textit{internal linkage}). Isso esconde detalhes internos do módulo, evita colisões de nomes caso outro arquivo também tenha uma função auxiliar chamada \texttt{quadrado} e mantém a interface pública do \texttt{.h} enxuta.
 
 \section{Include Guards}
+\label{sec:mod-include-guards}
+
+À medida que um projeto passa a ter vários cabeçalhos, é muito comum que um arquivo \texttt{.c} acabe incluindo o mesmo \texttt{.h} mais de uma vez de forma indireta. Considere este cenário:
+
+\begin{itemize}
+    \item \texttt{turma.h} precisa do tipo \texttt{Aluno}, então faz \texttt{\#include "aluno.h"}.
+    \item \texttt{main.c} precisa dos dois módulos, então faz \texttt{\#include "aluno.h"} e \texttt{\#include "turma.h"}.
+\end{itemize}
+
+Sem proteção, o pré-processador copiaria o conteúdo de \texttt{aluno.h} \textbf{duas vezes} dentro de \texttt{main.c}, fazendo o compilador enxergar a definição de \texttt{typedef struct ... Aluno;} duplicada e abortar a compilação com erro de redefinição de tipo.
+
+A solução padrão da linguagem C são os \textbf{include guards} (guardas de inclusão), construídos com diretivas condicionais do pré-processador:
+
+\begin{lstlisting}
+#ifndef ALUNO_H
+#define ALUNO_H
+
+typedef struct {
+    int matricula;
+    char nome[50];
+} Aluno;
+
+void exibir_aluno(const Aluno *a);
+
+#endif /* ALUNO_H */
+\end{lstlisting}
+
+Veja como funciona passo a passo:
+\begin{enumerate}
+    \item Na primeira vez em que \texttt{aluno.h} é incluído, a macro \texttt{ALUNO\_H} ainda não existe; portanto, \texttt{\#ifndef ALUNO\_H} (``se não definido'') é verdadeiro.
+    \item A linha \texttt{\#define ALUNO\_H} define a macro imediatamente e o conteúdo do cabeçalho é processado normalmente até o \texttt{\#endif}.
+    \item Se \texttt{aluno.h} for incluído novamente na mesma unidade de compilação, \texttt{ALUNO\_H} já estará definida — o pré-processador pula todo o bloco até o \texttt{\#endif}, evitando qualquer duplicação.
+\end{enumerate}
+
+\begin{observacao}
+Muitos compiladores modernos (como GCC e Clang) também aceitam a diretiva não padrão \texttt{\#pragma once} no topo do cabeçalho como alternativa mais curta. Apesar de muito conveniente, o par \texttt{\#ifndef / \#define / \#endif} faz parte do padrão oficial do C desde o ANSI C e funciona em absolutamente qualquer compilador — por isso é o padrão que adotaremos nesta apostila.
+\end{observacao}
 
 \section{Declaração e Definição}
+\label{sec:mod-declaracao-definicao}
+
+Para dominar projetos com múltiplos arquivos em C, é essencial diferenciar dois conceitos que muitas vezes parecem sinônimos no começo:
+
+\begin{itemize}
+    \item \textbf{Declaração:} informa ao compilador que um símbolo (função ou variável) \textbf{existe} em algum lugar, qual é seu nome e qual é seu tipo, mas \textbf{não} reserva memória nem gera código para ele. Exemplos: o protótipo \texttt{double distancia(const Ponto *a, const Ponto *b);} e \texttt{extern int modo\_debug;}.
+    \item \textbf{Definição:} cria efetivamente a entidade — reserva espaço na memória (no caso de variável) ou fornece o corpo completo das instruções (no caso de função). Um símbolo pode ser \textbf{declarado} várias vezes (por exemplo, em todo \texttt{.c} que inclui o \texttt{.h}), mas só pode ser \textbf{definido uma única vez} no programa inteiro.
+\end{itemize}
+
+Se você precisar compartilhar uma variável global entre vários arquivos \texttt{.c}, a forma correta é \textbf{declará-la} com \texttt{extern} no \texttt{.h} e \textbf{defini-la} em exatamente um \texttt{.c}:
+
+\begin{lstlisting}
+// config.h (declaracao: nao aloca memoria)
+extern int limite_maximo;
+
+// config.c (definicao: aloca memoria uma unica vez)
+int limite_maximo = 100;
+\end{lstlisting}
+
+Na prática, porém, procure minimizar o uso de variáveis globais compartilhadas com \texttt{extern}: prefira passar dados por parâmetro (usando ponteiros e \texttt{struct}) ou expor funções de acesso, o que torna os módulos muito mais fáceis de testar e menos propensos a efeitos colaterais ocultos.
+
+\begin{errocomum}
+Definir uma variável global diretamente dentro de um arquivo \texttt{.h} sem \texttt{extern}:
+\begin{lstlisting}
+// ERRADO dentro de config.h:
+int limite_maximo = 100;
+\end{lstlisting}
+Mesmo com \textit{include guards}, se \texttt{main.c} e \texttt{turma.c} incluírem \texttt{config.h}, cada arquivo objeto gerado terá sua própria definição de \texttt{limite\_maximo}, provocando um erro de múltipla definição na etapa de linkagem.
+\end{errocomum}
 
 \section{Compilação Separada}
+\label{sec:mod-compilacao-separada}
+
+Quando executamos \texttt{gcc main.c ponto.c -lm -o app}, o GCC executa, por baixo dos panos, um encadeamento de quatro etapas até produzir o executável final:
+
+\begin{enumerate}
+    \item \textbf{Pré-processamento:} resolve diretivas como \texttt{\#include} e \texttt{\#define}, expandindo cada arquivo \texttt{.c} junto com seus cabeçalhos em uma \textbf{unidade de tradução}.
+    \item \textbf{Compilação:} traduz cada unidade de tradução para código \textit{assembly}, verificando tipos e sintaxe (inclusive conferindo chamadas com base nos protótipos dos \texttt{.h}).
+    \item \textbf{Montagem (\textit{Assembly}):} converte o código \textit{assembly} em código de máquina binário, gerando um \textbf{arquivo objeto} (\texttt{.o} no Linux ou \texttt{.obj} no Windows) para cada \texttt{.c}.
+    \item \textbf{Linkagem (\textit{Linking}):} une todos os arquivos objeto e bibliotecas externas em um único arquivo executável.
+\end{enumerate}
+
+O grande ganho da \textbf{compilação separada} está na independência entre os arquivos \texttt{.c}: cada \texttt{.c} é compilado isoladamente para gerar seu próprio arquivo \texttt{.o}, usando a flag \texttt{-c} do GCC:
+
+\begin{terminal}
+$ gcc -Wall -Wextra -c ponto.c -o ponto.o
+$ gcc -Wall -Wextra -c main.c -o main.o
+\end{terminal}
+
+Repare no fluxo entre os arquivos durante esse processo:
+
+\begin{center}
+\footnotesize
+\texttt{
+\begin{tabular}{ccc}
+\begin{tabular}{|l|c|l|}
+\hline
+ponto.c + ponto.h & $\longrightarrow$ & ponto.o \\
+\hline
+main.c + ponto.h & $\longrightarrow$ & main.o \\
+\hline
+\end{tabular}
+& $\longrightarrow$ &
+\begin{tabular}{|c|}
+\hline
+\textbf{app} (executável) \\
+\hline
+\end{tabular}
+\end{tabular}
+}
+\\[4pt]
+\textit{Compilação separada (\texttt{gcc -c}) seguida da etapa final de linkagem}
+\end{center}
+
+Se amanhã você editar apenas \texttt{main.c}, não precisa recompilar \texttt{ponto.c} (nem outros dezenas de módulos que não mudaram): basta gerar novamente \texttt{main.o} e refazer a linkagem com os \texttt{.o} já prontos.
 
 \section{Linkagem}
+\label{sec:mod-linkagem}
 
-\section{Organização e Compilação de um Projeto Completo}
+Enquanto o compilador analisa um arquivo \texttt{.c} por vez — confiando na promessa feita pelos protótipos dos \texttt{.h} de que as funções existem em outro lugar —, o \textbf{linker} (ligador) enxerga o projeto inteiro de uma vez só. É ele quem percorre todos os arquivos \texttt{.o} e conecta cada chamada de função (por exemplo, \texttt{distancia} chamada em \texttt{main.o}) ao endereço real do seu código compilado (em \texttt{ponto.o}) e às bibliotecas necessárias (como \texttt{-lm} para as funções matemáticas de \texttt{<math.h>}).
+
+Quando algo dá errado nessa etapa, quase sempre aparece uma de duas mensagens clássicas:
+
+\begin{itemize}
+    \item \textbf{\texttt{undefined reference to '...'}} (referência indefinida): alguém declarou e chamou o símbolo (o protótipo estava no \texttt{.h}), mas o \textit{linker} não encontrou nenhuma definição para ele. As causas mais comuns são: esquecer de passar \texttt{ponto.c} (ou \texttt{ponto.o}) no comando do \texttt{gcc}, esquecer uma biblioteca como \texttt{-lm}, ou errar a grafia do nome na implementação.
+    \item \textbf{\texttt{multiple definition of '...'}} (múltipla definição): o mesmo símbolo foi definido em dois arquivos \texttt{.o} diferentes. As causas mais comuns são: colocar corpo de função ou variável global dentro de um \texttt{.h}, ou incluir um arquivo \texttt{.c} dentro de outro.
+\end{itemize}
+
+\begin{errocomum}
+Fazer \texttt{\#include "ponto.c"} em vez de \texttt{\#include "ponto.h"}:
+\begin{lstlisting}
+#include "ponto.c" // NUNCA faca isso!
+\end{lstlisting}
+Incluir um arquivo \texttt{.c} dentro de outro destrói a compilação separada: se você depois compilar os dois arquivos no comando do GCC, o código de \texttt{ponto.c} existirá em duplicidade e causará erro de múltipla definição na linkagem. Sempre inclua apenas arquivos \texttt{.h} e passe todos os arquivos \texttt{.c} (ou \texttt{.o}) ao compilador.
+\end{errocomum}
+
+\section[Organização e Compilação de um Projeto Completo]{\raggedright Organização e Compilação de um Projeto Completo}
+\label{sec:mod-projeto-completo}
+
+Vamos reunir todas as peças em um projeto dividido em três arquivos: \texttt{ponto.h}, \texttt{ponto.c} e \texttt{main.c}.
+
+Primeiro, a interface pública em \texttt{ponto.h}:
+
+\begin{lstlisting}
+#ifndef PONTO_H
+#define PONTO_H
+
+typedef struct {
+    double x;
+    double y;
+} Ponto;
+
+double distancia(const Ponto *a, const Ponto *b);
+void deslocar(Ponto *p, double dx, double dy);
+void exibir_ponto(const Ponto *p);
+
+#endif /* PONTO_H */
+\end{lstlisting}
+
+Em seguida, a implementação em \texttt{ponto.c}:
+
+\begin{lstlisting}
+#include "ponto.h"
+#include <math.h>
+#include <stdio.h>
+
+double distancia(const Ponto *a, const Ponto *b) {
+    double dx = b->x - a->x;
+    double dy = b->y - a->y;
+    return sqrt(dx * dx + dy * dy);
+}
+
+void deslocar(Ponto *p, double dx, double dy) {
+    p->x += dx;
+    p->y += dy;
+}
+
+void exibir_ponto(const Ponto *p) {
+    printf("(%.2f, %.2f)\n", p->x, p->y);
+}
+\end{lstlisting}
+
+Por fim, o programa principal em \texttt{main.c}, que consome o módulo apenas incluindo \texttt{"ponto.h"}:
+
+\begin{lstlisting}
+#include <stdio.h>
+#include "ponto.h"
+
+int main(void) {
+    Ponto p1 = {0.0, 0.0};
+    Ponto p2 = {3.0, 4.0};
+
+    printf("Distancia inicial: %.2f\n", distancia(&p1, &p2));
+    deslocar(&p1, 3.0, 0.0);
+    exibir_ponto(&p1);
+    return 0;
+}
+\end{lstlisting}
+
+Para compilar e executar o projeto completo no terminal, podemos usar um único comando direto ou separar compilação e linkagem em etapas:
+
+\begin{terminal}
+# Forma direta (compila e linka tudo em um passo):
+$ gcc -Wall -Wextra main.c ponto.c -lm -o programa
+$ ./programa
+
+# Forma separada (gera .o individuais e depois linka):
+$ gcc -Wall -Wextra -c ponto.c -o ponto.o
+$ gcc -Wall -Wextra -c main.c -o main.o
+$ gcc main.o ponto.o -lm -o programa
+\end{terminal}
+
+Note que o argumento \texttt{-lm} (que liga a biblioteca matemática) deve aparecer \textbf{depois} dos arquivos objeto ou \texttt{.c} que chamam \texttt{sqrt}, pois o \textit{linker} resolve símbolos da esquerda para a direita.
+
+\begin{observacao}
+Quando o projeto passa a ter muitos módulos, digitar dezenas de comandos \texttt{gcc -c} manualmente torna-se repetitivo. Na prática profissional, utiliza-se uma ferramenta de automação como o \textbf{Make} (com um arquivo \texttt{Makefile}), que detecta automaticamente apenas quais arquivos \texttt{.c} ou \texttt{.h} foram modificados desde a última compilação e recompila somente o necessário.
+\end{observacao}
+
+\section*{Resumo do Capítulo}
+
+Neste capítulo, aprendemos a transformar um programa monolítico em um projeto modular organizado em múltiplos arquivos. Vimos como separar a \textbf{interface} (\texttt{.h}, contendo constantes, tipos e protótipos protegidos por \textit{include guards}) da \textbf{implementação} (\texttt{.c}, contendo os corpos das funções e auxiliares encapsulados com \texttt{static}). Entendemos também a diferença entre declaração e definição, como funciona a compilação separada em arquivos objeto (\texttt{.o}) e como interpretar os erros clássicos de linkagem (\textit{undefined reference} e \textit{multiple definition}).
+
+Essa separação entre interface (\texttt{.h}) e implementação (\texttt{.c}) é exatamente o alicerce para construir \textbf{Tipos Abstratos de Dados (TADs)} — tema que abre o Capítulo 13, em que uniremos ponteiros, alocação dinâmica, \texttt{struct} e modularização para implementar listas encadeadas, pilhas e filas.
+
+\begin{objetivos}
+\begin{itemize}
+    \item Organizar um programa em C dividindo-o em arquivos de cabeçalho (\texttt{.h}) e implementação (\texttt{.c}).
+    \item Decidir corretamente o que deve e o que não deve constar em um arquivo \texttt{.h}.
+    \item Proteger cabeçalhos contra inclusões múltiplas utilizando \textit{include guards} (\texttt{\#ifndef / \#define / \#endif}).
+    \item Diferenciar declaração de definição, e empregar \texttt{static} e \texttt{extern} corretamente em nível de arquivo.
+    \item Compilar módulos separadamente para arquivos objeto (\texttt{gcc -c}) e realizar a linkagem final.
+    \item Diagnosticar e corrigir erros clássicos de linkagem (\texttt{undefined reference} e \texttt{multiple definition}).
+\end{itemize}
+\end{objetivos}
+
+\section*{Exercícios}
+
+\begin{exercicio}
+
+\subsection*{Exercício 1 --- Fixação}
+Separe a solução do Exercício 2 do Capítulo 11 (\texttt{Produto}, \texttt{aplicar\_desconto} e \texttt{exibir\_produto}) em três arquivos: \texttt{produto.h} (com \textit{include guards}), \texttt{produto.c} e \texttt{main.c}. Compile tudo em etapas usando \texttt{gcc -c} e depois faça a linkagem para gerar o executável.
+
+\subsection*{Exercício 2 --- Include Guards}
+Crie dois cabeçalhos, \texttt{autor.h} (definindo \texttt{typedef struct \{ char nome[50]; \} Autor;}) e \texttt{livro.h} (que inclui \texttt{autor.h} e define \texttt{Livro} contendo um \texttt{Autor}). Em seguida, crie um \texttt{main.c} que inclua ambos (\texttt{\#include "autor.h"} e \texttt{\#include "livro.h"}). Teste compilar primeiro \textbf{sem} \textit{include guards} para observar o erro do compilador, e depois adicione as guardas para corrigi-lo.
+
+\subsection*{Exercício 3 --- Encapsulamento com \texttt{static}}
+Crie um módulo \texttt{contador.h} / \texttt{contador.c} que mantenha um contador interno privado usando uma variável global \texttt{static int valor = 0;} dentro de \texttt{contador.c}, expondo apenas as funções \texttt{void incrementar(void)}, \texttt{void zerar(void)} e \texttt{int obter\_valor(void)}. Em \texttt{main.c}, comprove que o contador funciona pelas funções, mas que tentar acessar \texttt{valor} diretamente de \texttt{main.c} gera erro de compilação/linkagem.
+
+\subsection*{Exercício 4 --- Diagnóstico de Linkagem}
+Explique o motivo exato de cada um dos erros abaixo e como corrigi-los:
+\begin{enumerate}
+    \item Ao executar \texttt{gcc main.c -o app} em um projeto com \texttt{main.c}, \texttt{vetor.h} e \texttt{vetor.c}, aparece \texttt{undefined reference to `somar\_vetor'}.
+    \item Ao colocar \texttt{int taxa = 5;} dentro de \texttt{config.h} e incluí-lo em dois arquivos \texttt{.c}, aparece \texttt{multiple definition of `taxa'}.
+    \item Ao escrever um módulo \texttt{geometria.c} que chama \texttt{sqrt}, compilar com \texttt{gcc main.c geometria.c -o app} no Linux falha com \texttt{undefined reference to `sqrt'}.
+\end{enumerate}
+
+\subsection*{Exercício 5 --- Integrador (Módulo de Vetor Dinâmico)}
+Crie um módulo completo \texttt{vetor\_din.h} / \texttt{vetor\_din.c} para gerenciar um vetor dinâmico de inteiros usando uma estrutura \texttt{VetorDin} (contendo \texttt{int *dados}, \texttt{int tamanho} e \texttt{int capacidade}). Exponha as funções \texttt{vetor\_criar}, \texttt{vetor\_adicionar} (dobrando a capacidade com \texttt{realloc} de forma segura), \texttt{vetor\_exibir} e \texttt{vetor\_destruir}. Teste tudo a partir de \texttt{main.c}.
+
+\subsection*{Exercício 6 --- Desafio (Projeto Multi-módulo)}
+Estruture um pequeno sistema de gerenciamento de turma dividido em três módulos: \texttt{aluno.h}/\texttt{aluno.c}, \texttt{turma.h}/\texttt{turma.c} (usando alocação dinâmica do Capítulo 10) e \texttt{main.c}. Garanta que nenhum \texttt{.h} possua definições de funções ou variáveis globais, que todos os cabeçalhos tenham \textit{include guards} e que funções auxiliares internas (como cálculo de média auxiliar ou troca de posições) sejam marcadas como \texttt{static} nos respectivos \texttt{.c}. Compile com \texttt{-Wall -Wextra} sem nenhum aviso.
+
+\end{exercicio}

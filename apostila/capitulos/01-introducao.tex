@@ -28,9 +28,9 @@ Sempre que possível, serão utilizados diagramas de memória, exemplos comentad
 
 \section{O que significa programar?}
 
-Programar é, antes de tudo, uma forma de resolver problemas. Quando escrevemos um programa, estamos descrevendo, passo a passo, como um computador deve agir para transformar uma entrada em uma saída desejada. Não é sobre "escrever código" no sentido mecânico — é sobre pensar de forma estruturada, quebrar um problema grande em partes menores e traduzir esse raciocínio em instruções que uma máquina consiga executar sem ambiguidade.
+Programar é, antes de tudo, uma forma de resolver problemas. Quando escrevemos um programa, estamos descrevendo, passo a passo, como um computador deve agir para transformar uma entrada em uma saída desejada. Não é sobre ``escrever código'' no sentido mecânico — é sobre pensar de forma estruturada, quebrar um problema grande em partes menores e traduzir esse raciocínio em instruções que uma máquina consiga executar sem ambiguidade.
 
-Diferente de um ser humano, o computador não interpreta intenções. Ele não "entende" o que você quer dizer, apenas o que você efetivamente escreveu. Por isso, programar exige precisão: cada instrução precisa ser exata, cada condição precisa estar bem definida, cada passo precisa ter uma ordem clara. Essa exigência de rigor é, ao mesmo tempo, o que torna a programação desafiadora no início e extremamente poderosa depois que você domina o processo — porque uma vez que o computador sabe exatamente o que fazer, ele faz isso rapidamente, repetidamente e sem erros de execução.
+Diferente de um ser humano, o computador não interpreta intenções. Ele não ``entende'' o que você quer dizer, apenas o que você efetivamente escreveu. Por isso, programar exige precisão: cada instrução precisa ser exata, cada condição precisa estar bem definida, cada passo precisa ter uma ordem clara. Essa exigência de rigor é, ao mesmo tempo, o que torna a programação desafiadora no início e extremamente poderosa depois que você domina o processo — porque uma vez que o computador sabe exatamente o que fazer, ele faz isso rapidamente, repetidamente e sem erros de execução.
 
 Aprender a programar, portanto, é menos sobre decorar sintaxe e mais sobre desenvolver uma forma de pensar: o chamado \textbf{pensamento computacional}. É a habilidade de olhar para um problema do mundo real e enxergar nele uma sequência lógica de passos que pode ser automatizada.
 
@@ -80,9 +80,9 @@ C ocupa uma posição interessante nessa escada: é considerada uma linguagem de
 
 A linguagem C foi criada no início da década de 1970 por \textbf{Dennis Ritchie}, nos Laboratórios Bell (Bell Labs), com o objetivo original de desenvolver o sistema operacional \textbf{Unix}. Antes de C, sistemas operacionais eram escritos quase inteiramente em assembly — um processo lento, difícil de manter e completamente dependente do hardware específico de cada máquina.
 
-C nasceu como evolução de linguagens anteriores, como a \textbf{B} (criada por Ken Thompson) e a \textbf{BCPL}. A grande sacada de Ritchie foi criar uma linguagem poderosa o suficiente para escrever um sistema operacional inteiro, mas portável o bastante para rodar em diferentes arquiteturas de hardware sem precisar reescrever tudo do zero.
+C nasceu como evolução de linguagens anteriores, como a \textbf{B} (criada por Ken Thompson) e a \textbf{BCPL}. O grande mérito de Ritchie foi criar uma linguagem poderosa o suficiente para escrever um sistema operacional inteiro, mas portável o bastante para rodar em diferentes arquiteturas de hardware sem precisar reescrever tudo do zero.
 
-O sucesso foi tão grande que, em pouco tempo, o próprio Unix foi reescrito em C, e a linguagem se espalhou junto com a adoção do sistema pelo mundo acadêmico e, depois, comercial. Em 1978, Brian Kernighan e Dennis Ritchie publicaram o livro \textit{The C Programming Language}, obra que se tornou referência tão importante que muita gente ainda chama a versão clássica da linguagem de "C K\&R" (Kernighan \& Ritchie).
+O sucesso foi tão grande que, em pouco tempo, o próprio Unix foi reescrito em C, e a linguagem se espalhou junto com a adoção do sistema pelo mundo acadêmico e, depois, comercial. Em 1978, Brian Kernighan e Dennis Ritchie publicaram o livro \textit{The C Programming Language}, obra que se tornou referência tão importante que muitos programadores ainda chamam a versão clássica da linguagem de ``C K\&R'' (Kernighan \& Ritchie).
 
 Com o tempo, C passou por processos de padronização formal — ANSI C (1989), depois ISO C (C90, C99, C11, C17, C23) — garantindo que compiladores diferentes, em sistemas diferentes, interpretassem a linguagem da mesma forma.
 
@@ -98,7 +98,7 @@ Não é apenas por tradição ou nostalgia, existem razões práticas concretas:
     \item[--] \textbf{C continua essencial em aplicações de baixo nível:} Sistemas embarcados, firmware, drivers de dispositivos, sistemas operacionais e diversas aplicações que exigem controle direto do hardware ainda utilizam C como uma das principais linguagens de desenvolvimento.
 \end{itemize}
 
-Em resumo: você não está aprendendo C apenas para "escrever programas em C". Está aprendendo os fundamentos que sustentam praticamente toda a computação moderna.
+Em resumo: você não está aprendendo C apenas para ``escrever programas em C''. Está aprendendo os fundamentos que sustentam praticamente toda a computação moderna.
 
 
 \section{Estrutura de um programa em C}
@@ -189,7 +189,7 @@ aluno@ubuntu:~$ ./ola_mundo
 
 Explicando cada parte:
 
-\begin{tabular}{p{4.4cm}p{10cm}}
+\begin{tabular}{p{3.6cm}p{10cm}}
 \texttt{gcc} & Invoca o compilador GCC.\\[0.2cm]
 
 \texttt{ola\_mundo.c} &
@@ -212,6 +212,28 @@ Hello, world!
 Caso exista algum erro de sintaxe — como esquecer um ponto e vírgula ou uma chave — o compilador vai recusar a compilação e exibir mensagens de erro apontando a linha e o tipo de problema encontrado. Aprender a ler essas mensagens de erro é uma habilidade tão importante quanto aprender a escrever o código em si, e vamos treinar isso bastante ao longo da apostila.
 
 
+\section*{Erros Comuns}
+
+\begin{errocomum}
+
+\textbf{Esquecer o ponto e vírgula (\texttt{;})}
+
+Para quem teve o primeiro contato com programação em Python, é recorrente esquecer o ponto e vírgula ao final das instruções. Em C, praticamente toda instrução deve ser finalizada com \texttt{';'}. Quando isso não acontece, o compilador informa um erro de sintaxe.
+\newline
+\newline \textbf{Python}
+
+\begin{lstlisting}
+print("Ola, mundo!")
+\end{lstlisting}
+
+\textbf{C}
+
+\begin{lstlisting}
+printf("Ola, mundo!\n");
+\end{lstlisting}
+
+\end{errocomum}
+
 \section*{Resumo do Capítulo}
 
 Parabéns! Você acabou de escrever, compilar e executar seu primeiro programa em C. Embora simples, esse exemplo percorreu todas as etapas fundamentais do desenvolvimento: partiu de um arquivo de código-fonte, passou pelo processo de compilação e resultou em um programa executável.
@@ -232,28 +254,6 @@ Nos próximos capítulos, ampliaremos gradualmente essa estrutura, introduzindo 
 \end{itemize}
 
 \end{objetivos}
-
-\section*{Erros comuns}
-
-\begin{errocomum}
-
-\textbf{Esquecer o ponto e vírgula (\texttt{;})}
-
-Para quem teve o primeiro contato com programação em Python, é recorrente esquecer o ponto e vírgula ao final das instruções. Em C, praticamente toda instrução deve ser finalizada com \texttt{';'}. Quando isso não acontece, o compilador informa um erro de sintaxe.
-\newline
-\newline \textbf{Python}
-
-\begin{lstlisting}
-print("Betas usam Python.")
-\end{lstlisting}
-
-\textbf{C}
-
-\begin{lstlisting}
-printf("Trivial.");
-\end{lstlisting}
-
-\end{errocomum}
 
 
 \section*{Exercícios}

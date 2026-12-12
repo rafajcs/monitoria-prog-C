@@ -1,15 +1,395 @@
 \chapter{Estruturas de Dados Básicas}
 
+Nos capítulos anteriores, reunimos todas as ferramentas fundamentais da linguagem C: sabemos manipular endereços com ponteiros (Capítulo 8), alocar blocos dinâmicos na \textit{Heap} (Capítulo 10), definir registros compostos e autorreferenciados com \texttt{struct} e \texttt{typedef} (Capítulo 11) e separar interface de implementação em arquivos \texttt{.h} e \texttt{.c} (Capítulo 12).
+
+Agora vamos unir tudo isso para construir o próximo grande degrau da Computação: as \textbf{estruturas de dados}. Com este capítulo, encerramos a Parte IV mostrando como organizar coleções na memória de formas que vão além dos vetores rígidos — construindo \textbf{listas encadeadas}, \textbf{pilhas} e \textbf{filas}, e entendendo por que escolher a estrutura certa muda drasticamente a eficiência de um programa.
+
 \section{O que são Estruturas de Dados?}
+\label{sec:ed-conceito}
+
+Uma \textbf{estrutura de dados} é uma forma específica de organizar e armazenar informações na memória junto com um conjunto bem definido de operações para manipulá-las (inserir, remover, buscar, percorrer).
+
+Até aqui, usamos principalmente o \textbf{vetor}: todos os elementos ficam lado a lado em um único bloco contíguo de memória. Essa organização oferece uma vantagem imbatível — acessar qualquer posição \texttt{v[i]} é imediato, independentemente de o vetor ter 10 ou 10 milhões de elementos —, mas traz duas limitações severas:
+
+\begin{enumerate}
+    \item \textbf{Inserir ou remover no início/meio é custoso:} para inserir um novo item na posição \texttt{0} de um vetor de 1.000 elementos, é preciso deslocar todos os 1.000 elementos para a direita.
+    \item \textbf{Redimensionar exige realocação:} mesmo usando \texttt{realloc} na \textit{Heap}, se não houver espaço contíguo logo depois do bloco, o sistema precisa alocar um bloco novo e copiar tudo para lá.
+\end{enumerate}
+
+A alternativa a um único bloco contíguo é distribuir os dados em pequenos blocos individuais na \textit{Heap} — chamados de \textbf{nós} — ligados entre si por \textbf{ponteiros}. Essa troca entre \textit{acesso direto rápido} (memória contígua) e \textit{flexibilidade para inserir e remover} (memória encadeada) é uma das decisões centrais da programação em C.
 
 \section{Tipos Abstratos de Dados (TADs)}
+\label{sec:ed-tads}
+
+Antes de escrever uma lista ou uma pilha, vale consolidar o conceito de \textbf{Tipo Abstrato de Dados (TAD)}. Um TAD separa rigorosamente duas visões do mesmo recurso:
+
+\begin{itemize}
+    \item \textbf{O que ele faz (Interface):} o conjunto de operações disponíveis e suas regras de uso — exatamente o que vai no arquivo \texttt{.h}.
+    \item \textbf{Como ele funciona (Implementação):} a representação interna na memória (se usa vetor estático, vetor dinâmico ou nós encadeados) e o algoritmo de cada função — escondido dentro do arquivo \texttt{.c}.
+\end{itemize}
+
+Em C, podemos até esconder completamente os campos da \texttt{struct} usando um \textbf{ponteiro opaco} no cabeçalho:
+
+\begin{lstlisting}
+/* pilha.h (interface publica do TAD) */
+#ifndef PILHA_H
+#define PILHA_H
+
+typedef struct pilha Pilha; /* declaracao incompleta: esconde os campos! */
+
+Pilha *pilha_criar(void);
+void pilha_destruir(Pilha *p);
+int pilha_empilhar(Pilha *p, int valor);
+int pilha_desempilhar(Pilha *p, int *valor);
+
+#endif /* PILHA_H */
+\end{lstlisting}
+
+Quem inclui \texttt{pilha.h} consegue criar, usar e destruir uma \texttt{Pilha *}, mas \textbf{não} consegue mexer diretamente nos campos internos da estrutura (a definição completa de \texttt{struct pilha \{ ... \};} fica protegida dentro de \texttt{pilha.c}). Dessa forma, podemos trocar a implementação interna de vetor para lista encadeada sem precisar alterar nenhuma linha de \texttt{main.c}.
 
 \section{Listas Encadeadas}
+\label{sec:ed-listas}
+
+Uma \textbf{lista encadeada} (ou \textit{lista ligada}) é uma sequência linear de \textbf{nós} alocados dinamicamente na \textit{Heap}. Cada nó guarda duas informações: o \textbf{dado} em si e um \textbf{ponteiro} para o próximo nó da sequência. O último nó aponta para \texttt{NULL}, marcando o fim da lista:
+
+\begin{center}
+\footnotesize
+\texttt{
+\begin{tabular}{ccccccccc}
+\textbf{cabeca} & $\longrightarrow$ &
+\begin{tabular}{|c|c|}
+\hline
+10 & prox \\
+\hline
+\end{tabular}
+& $\longrightarrow$ &
+\begin{tabular}{|c|c|}
+\hline
+20 & prox \\
+\hline
+\end{tabular}
+& $\longrightarrow$ &
+\begin{tabular}{|c|c|}
+\hline
+30 & NULL \\
+\hline
+\end{tabular}
+\end{tabular}
+}
+\\[4pt]
+\textit{Nós espalhados na Heap conectados apenas pelos ponteiros \texttt{prox}}
+\end{center}
+
+Usando o recurso de \textit{struct} autorreferenciada que vimos no Capítulo 11, definimos o nó e a função auxiliar de criação:
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct no {
+    int dado;
+    struct no *prox;
+} No;
+
+No *criar_no(int valor) {
+    No *novo = malloc(sizeof(No));
+    if (novo != NULL) {
+        novo->dado = valor;
+        novo->prox = NULL; // sempre inicializar para evitar ponteiro solto!
+    }
+    return novo;
+}
+\end{lstlisting}
+
+\subsection{Inserção e percurso}
+
+Para inserir um elemento no \textbf{início} da lista, a função precisa alterar o ponteiro \texttt{cabeca} que existe fora dela (em \texttt{main}). Por isso, recebemos um \textbf{ponteiro duplo} \texttt{No **cabeca} — exatamente pela mesma regra de passagem por valor vista no Capítulo 8:
+
+\begin{lstlisting}
+void inserir_inicio(No **cabeca, int valor) {
+    No *novo = criar_no(valor);
+    if (novo == NULL) {
+        return;
+    }
+    novo->prox = *cabeca; // novo no aponta para o antigo primeiro
+    *cabeca = novo;       // cabeca passa a apontar para o novo no
+}
+
+void imprimir_lista(const No *cabeca) {
+    for (const No *atual = cabeca; atual != NULL; atual = atual->prox) {
+        printf("%d -> ", atual->dado);
+    }
+    printf("NULL\n");
+}
+\end{lstlisting}
+
+Repare na elegância do percurso: como os nós não estão contíguos na memória, não usamos \texttt{i++} nem índices \texttt{[]}; avançamos de nó em nó fazendo \texttt{atual = atual->prox} até chegar a \texttt{NULL}.
+
+\subsection{Remoção por chave e liberação completa}
+
+Remover um nó específico exige reconectar o nó anterior diretamente ao nó seguinte (\texttt{ant->prox = atual->prox;}) antes de chamar \texttt{free(atual)}. Há ainda um caso especial: se o nó removido for o \textbf{primeiro} da lista, atualizamos \texttt{*cabeca}:
+
+\begin{lstlisting}
+void remover_valor(No **cabeca, int valor) {
+    No *ant = NULL;
+    No *atual = *cabeca;
+
+    while (atual != NULL && atual->dado != valor) {
+        ant = atual;
+        atual = atual->prox;
+    }
+    if (atual == NULL) {
+        return; // chave nao encontrada (ou lista vazia)
+    }
+
+    if (ant == NULL) {
+        *cabeca = atual->prox; // removeu a cabeca
+    } else {
+        ant->prox = atual->prox; // removeu no do meio ou fim
+    }
+    free(atual);
+}
+\end{lstlisting}
+
+E, ao final do programa, todo nó alocado na \textit{Heap} precisa ser liberado um por um:
+
+\begin{lstlisting}
+void liberar_lista(No **cabeca) {
+    No *atual = *cabeca;
+    while (atual != NULL) {
+        No *prox = atual->prox; // salva o proximo ANTES de liberar!
+        free(atual);
+        atual = prox;
+    }
+    *cabeca = NULL;
+}
+\end{lstlisting}
+
+\begin{errocomum}
+Liberar o nó atual antes de guardar o endereço do próximo:
+\begin{lstlisting}
+while (atual != NULL) {
+    free(atual);
+    atual = atual->prox; // ERRO (use-after-free): atual ja foi liberado!
+}
+\end{lstlisting}
+Ler \texttt{atual->prox} depois de chamar \texttt{free(atual)} acessa memória já devolvida à \textit{Heap}. Sempre salve \texttt{No *prox = atual->prox;} antes de liberar \texttt{atual}.
+\end{errocomum}
+
+\begin{observacao}
+Quando precisamos percorrer a lista nos \textbf{dois sentidos} ou remover um nó rapidamente conhecendo apenas o ponteiro para ele, usamos uma \textbf{lista duplamente encadeada}: cada nó passa a ter dois ponteiros, \texttt{struct no *ant;} e \texttt{struct no *prox;}. O custo é um ponteiro extra por nó e o cuidado de manter as duas direções sempre sincronizadas (\texttt{novo->prox->ant = novo}).
+\end{observacao}
 
 \section{Pilhas (Stacks)}
+\label{sec:ed-pilhas}
+
+Uma \textbf{pilha} (\textit{stack}) é uma estrutura linear com disciplina de acesso restrita: todas as inserções e remoções acontecem em uma única extremidade, chamada \textbf{topo}. Esse comportamento segue a regra \textbf{LIFO} (\textit{Last In, First Out} — o último elemento que entra é o primeiro que sai), exatamente como uma pilha de pratos ou os quadros de chamada na memória \textit{Stack} estudados no Capítulo 9.
+
+As duas operações principais de uma pilha são:
+\begin{itemize}
+    \item \textbf{\textit{Push} (empilhar):} coloca um novo elemento no topo da pilha.
+    \item \textbf{\textit{Pop} (desempilhar):} remove e devolve o elemento que está no topo.
+\end{itemize}
+
+Uma implementação simples e muito comum em C usa um vetor de tamanho fixo e um índice \texttt{topo} que começa em \texttt{-1} (indicando pilha vazia):
+
+\begin{lstlisting}
+#define PILHA_MAX 100
+
+typedef struct {
+    int dados[PILHA_MAX];
+    int topo;
+} Pilha;
+
+void pilha_init(Pilha *p) {
+    p->topo = -1;
+}
+
+int pilha_vazia(const Pilha *p) {
+    return p->topo == -1;
+}
+
+int pilha_push(Pilha *p, int valor) {
+    if (p->topo == PILHA_MAX - 1) {
+        return -1; // erro: pilha cheia (overflow)
+    }
+    p->dados[++p->topo] = valor;
+    return 0;
+}
+
+int pilha_pop(Pilha *p, int *valor) {
+    if (pilha_vazia(p)) {
+        return -2; // erro: pilha vazia (underflow)
+    }
+    *valor = p->dados[p->topo--];
+    return 0;
+}
+\end{lstlisting}
+
+Repare no uso clássico dos operadores pré e pós-fixados (Capítulo 2): em \texttt{++p->topo}, incrementamos \texttt{topo} \textit{antes} de gravar o novo valor; em \texttt{p->topo--}, lemos o valor do topo \textit{antes} de recuar o índice. Quando o limite não pode ser fixado de antemão, também podemos implementar uma pilha usando uma lista encadeada, em que tanto \textit{push} quanto \textit{pop} operam sempre na cabeça da lista.
 
 \section{Filas (Queues)}
+\label{sec:ed-filas}
+
+Uma \textbf{fila} (\textit{queue}) segue a regra inversa à da pilha: \textbf{FIFO} (\textit{First In, First Out} — o primeiro a entrar é o primeiro a sair), exatamente como uma fila de atendimento no mundo real. As inserções ocorrem no \textbf{fim} (\textit{enqueue}) e as remoções ocorrem no \textbf{início} (\textit{dequeue}).
+
+Se implementarmos uma fila em um vetor comum avançando apenas \texttt{inicio++} e \texttt{fim++}, logo todas as posições iniciais ficarão livres para trás enquanto \texttt{fim} bate no final do vetor — desperdiçando espaço. A solução elegante é a \textbf{fila circular}: tratamos o vetor como um anel usando o operador módulo (\texttt{\% FILA\_MAX}) para que, ao passar da última posição, o índice volte automaticamente para \texttt{0}:
+
+\begin{center}
+\footnotesize
+\texttt{
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+(livre) & \textbf{inicio} (10) & 20 & 30 & \textbf{fim} (vazio) & (livre) \\
+\hline
+0 & 1 & 2 & 3 & 4 & 5 \\
+\hline
+\end{tabular}
+}
+\\[4pt]
+\textit{Fila circular com posição sentinela: \texttt{inicio == fim} (vazia) e \texttt{(fim + 1) \% MAX == inicio} (cheia)}
+\end{center}
+
+Para diferenciar facilmente fila vazia de fila cheia sem precisar de um campo extra de tamanho, reservamos uma posição sentinela vazia (portanto, um vetor de tamanho \texttt{FILA\_MAX} comporta até \texttt{FILA\_MAX - 1} elementos úteis):
+
+\begin{lstlisting}
+#define FILA_MAX 100
+
+typedef struct {
+    int dados[FILA_MAX];
+    int inicio;
+    int fim;
+} Fila;
+
+void fila_init(Fila *f) {
+    f->inicio = 0;
+    f->fim = 0;
+}
+
+int fila_vazia(const Fila *f) {
+    return f->inicio == f->fim;
+}
+
+int fila_cheia(const Fila *f) {
+    return (f->fim + 1) % FILA_MAX == f->inicio;
+}
+
+int fila_tamanho(const Fila *f) {
+    return (f->fim - f->inicio + FILA_MAX) % FILA_MAX;
+}
+
+int fila_enfileirar(Fila *f, int valor) {
+    if (fila_cheia(f)) {
+        return -1; // overflow
+    }
+    f->dados[f->fim] = valor;
+    f->fim = (f->fim + 1) % FILA_MAX;
+    return 0;
+}
+
+int fila_desenfileirar(Fila *f, int *valor) {
+    if (fila_vazia(f)) {
+        return -2; // underflow
+    }
+    *valor = f->dados[f->inicio];
+    f->inicio = (f->inicio + 1) % FILA_MAX;
+    return 0;
+}
+\end{lstlisting}
+
+\begin{errocomum}
+Esquecer o \texttt{+ FILA\_MAX} ao calcular o tamanho quando \texttt{fim} deu a volta e ficou menor que \texttt{inicio}:
+\begin{lstlisting}
+// ERRADO quando fim < inicio (wrap-around): resultado negativo em C!
+int tam = (f->fim - f->inicio) % FILA_MAX;
+
+// CORRETO: garante dividendo positivo antes do modulo
+int tam = (f->fim - f->inicio + FILA_MAX) % FILA_MAX;
+\end{lstlisting}
+Em C, o operador \texttt{\%} sobre números negativos devolve resto negativo (por exemplo, \texttt{(-2) \% 100 == -2}). Somar \texttt{FILA\_MAX} antes do módulo evita índices e comprimentos negativos após o \textit{wrap-around}.
+\end{errocomum}
 
 \section{Operações e Complexidade Básica}
+\label{sec:ed-complexidade}
+
+Para comparar estruturas de dados de forma objetiva — sem depender de qual computador ou processador executa o código —, usamos a notação \textbf{Big-O}, que mede como o número de passos cresce conforme a quantidade de elementos $n$ aumenta:
+
+\begin{itemize}
+    \item \textbf{$O(1)$ (tempo constante):} a operação leva praticamente o mesmo número de passos quer a estrutura tenha 10 ou 1 milhão de elementos (por exemplo, acessar \texttt{v[i]} em um vetor ou fazer \textit{push}/\textit{pop} no topo de uma pilha).
+    \item \textbf{$O(n)$ (tempo linear):} o tempo cresce proporcionalmente ao número de elementos $n$, porque no pior caso precisamos percorrer a estrutura inteira (por exemplo, buscar um valor em uma lista não ordenada ou deslocar elementos em um vetor).
+\end{itemize}
+
+A tabela a seguir resume o custo das operações básicas em cada estrutura (considerando uma lista simples com apenas o ponteiro \texttt{cabeca}):
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Estrutura} & \textbf{Acesso (índice)} & \textbf{Busca} & \textbf{Inserção (início)} & \textbf{Remoção (início)} \\
+\hline
+Vetor comum & $O(1)$ & $O(n)$ & $O(n)$ & $O(n)$ \\
+\hline
+Lista simples & $O(n)$ & $O(n)$ & $O(1)$ & $O(1)$ \\
+\hline
+Pilha (vetor ou lista) & — & — & $O(1)$ (topo) & $O(1)$ (topo) \\
+\hline
+Fila circular & — & — & $O(1)$ (fim) & $O(1)$ (início) \\
+\hline
+\end{tabular}
+\end{center}
+
+Note o ponto principal: não existe estrutura ``melhor em tudo''. Vetores brilham em acesso direto por posição; listas brilham em inserções e remoções locais sem realocar blocos inteiros; pilhas e filas garantem operações em $O(1)$ justamente porque restringem onde os elementos podem entrar e sair.
 
 \section{Aplicações Práticas}
+\label{sec:ed-aplicacoes}
+
+Mesmo sendo estruturas básicas, listas, pilhas e filas sustentam boa parte dos sistemas que usamos todos os dias:
+
+\begin{itemize}
+    \item \textbf{Listas encadeadas:} filas dinâmicas de músicas em reprodutores, gerenciamento de blocos livres na própria \textit{Heap} (o gerenciador de \texttt{malloc}/\texttt{free} mantém listas de blocos disponíveis!) e \textbf{listas de adjacência} para representar grafos e redes.
+    \item \textbf{Pilhas (LIFO):} a própria \textit{Stack} de execução de funções da CPU (Capítulo 9), histórico de ações ``Desfazer'' (\textit{Ctrl+Z}) em editores, botão ``Voltar'' do navegador, validação de parênteses/chaves balanceados em compiladores e avaliação de expressões matemáticas.
+    \item \textbf{Filas (FIFO):} filas de impressão e escalonamento de processos no sistema operacional, \textit{buffers} de teclado e pacotes de rede, e algoritmos de \textbf{busca em largura (BFS)} para encontrar o caminho mais curto em labirintos ou mapas.
+\end{itemize}
+
+\section*{Resumo do Capítulo}
+
+Com este capítulo, concluímos a Parte IV — Programação Modular. Vimos que uma estrutura de dados combina organização de memória com regras de operação, e que um Tipo Abstrato de Dados (TAD) separa o contrato público (\texttt{.h}) dos detalhes internos (\texttt{.c}). Implementamos \textbf{listas encadeadas} (com ponteiros duplos \texttt{No **cabeca} e liberação segura sem \textit{use-after-free}), \textbf{pilhas} (\textit{LIFO} com \textit{push} e \textit{pop}) e \textbf{filas circulares} (\textit{FIFO} com aritmética modular), e comparamos seus custos básicos ($O(1)$ versus $O(n)$).
+
+A partir da Parte V, entramos nos \textbf{Tópicos Avançados}, começando pelo controle direto em nível de bit com manipulação bit a bit (Capítulo 14), seguido de recursão e depuração.
+
+\begin{objetivos}
+\begin{itemize}
+    \item Comparar memória contígua (vetores) e memória encadeada (nós na \textit{Heap}) quanto a flexibilidade e custo de acesso.
+    \item Explicar o conceito de Tipo Abstrato de Dados (TAD) separando interface (\texttt{.h}) e implementação (\texttt{.c}).
+    \item Implementar criação, inserção, percurso, remoção por chave e liberação completa em listas encadeadas simples.
+    \item Implementar uma pilha (\textit{LIFO}) tratando corretamente \textit{overflow} e \textit{underflow}.
+    \item Implementar uma fila circular (\textit{FIFO}) usando aritmética modular sem desperdiçar posições do vetor.
+    \item Identificar a complexidade básica ($O(1)$ vs. $O(n)$) e escolher a estrutura adequada a cada problema.
+\end{itemize}
+\end{objetivos}
+
+\section*{Exercícios}
+
+\begin{exercicio}
+
+\subsection*{Exercício 1 --- Fixação (Percurso e Busca em Lista)}
+Implemente uma função \texttt{int contar\_maiores(const No *cabeca, int limite)} que percorra uma lista encadeada de inteiros e devolva quantos nós possuem \texttt{dado > limite}. Escreva também \texttt{const No *buscar\_no(const No *cabeca, int valor)}, retornando o ponteiro para o primeiro nó encontrado ou \texttt{NULL}.
+
+\subsection*{Exercício 2 --- Aplicação (Inserção no Fim e Liberação)}
+Implemente \texttt{void inserir\_fim(No **cabeca, int valor)} em uma lista encadeada simples (tratando corretamente o caso de lista inicialmente vazia) e \texttt{void liberar\_lista(No **cabeca)}. Teste inserindo 5 números digitados pelo usuário, imprimindo a lista e liberando todos os nós sem vazamento de memória.
+
+\subsection*{Exercício 3 --- Pilha (Parênteses e Colchetes Balanceados)}
+Utilizando uma pilha de caracteres (\texttt{char}), escreva um programa que leia uma expressão como \texttt{"(a + [b * c])"} e verifique se todos os parênteses \texttt{()}, colchetes \texttt{[]} e chaves \texttt{\{\}} estão corretamente abertos e fechados na ordem certa. Dica: empilhe cada caractere de abertura e, ao encontrar um de fechamento, desempilhe e confira se forma par com o topo.
+
+\subsection*{Exercício 4 --- Fila Circular (Teste de \textit{Wrap-around})}
+Implemente o TAD \texttt{Fila} circular com capacidade máxima \texttt{FILA\_MAX = 5} (4 elementos úteis). Faça um programa de menu ou teste automático que enfileire 4 elementos, desenfileire 3, enfileire mais 3 (forçando o índice \texttt{fim} a dar a volta para o início do vetor) e exiba os elementos restantes e \texttt{fila\_tamanho(\&f)} em cada etapa.
+
+\subsection*{Exercício 5 --- Integrador (TAD Modular de Pilha Dinâmica)}
+Crie os arquivos \texttt{pilha.h} e \texttt{pilha.c} implementando uma pilha de tamanho ilimitado (limitada apenas pela memória da \textit{Heap}) usando uma lista encadeada simples internamente, com ponteiro opaco \texttt{typedef struct pilha Pilha;} no cabeçalho. Exponha \texttt{pilha\_criar}, \texttt{pilha\_destruir}, \texttt{pilha\_push}, \texttt{pilha\_pop} e \texttt{pilha\_vazia}, e teste tudo em \texttt{main.c}.
+
+\subsection*{Exercício 6 --- Desafio (Inversão \textit{In-Place} de Lista Encadeada)}
+Implemente uma função \texttt{void inverter\_lista(No **cabeca)} que inverta a ordem de todos os nós de uma lista encadeada \textbf{sem alocar nenhum nó novo} e sem usar vetor auxiliar (complexidade $O(n)$ em tempo e $O(1)$ em memória extra).
+
+\textbf{Dica:} percorra a lista mantendo três ponteiros simultaneamente — \texttt{ant} (começando em \texttt{NULL}), \texttt{atual} (começando em \texttt{*cabeca}) e \texttt{prox} — invertendo a seta \texttt{atual->prox = ant} a cada passo.
+
+\end{exercicio}

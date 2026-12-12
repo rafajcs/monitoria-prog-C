@@ -1,17 +1,245 @@
 \chapter{Depuração}
 
+Escrever um programa que compila na primeira tentativa não significa que ele funciona. Na prática, grande parte do tempo de quem programa em C é gasto descobrindo por que um código não compila, por que ele trava no meio da execução com um \textit{Segmentation Fault} ou por que ele imprime um resultado sutilmente errado.
+
+Muitos iniciantes tentam resolver bugs alterando linhas ``no chute'', adicionando \texttt{\&} ou \texttt{*} aleatoriamente até o programa parar de reclamar. O objetivo deste capítulo é substituir essa tentativa e erro por um método sistemático de \textbf{depuração} (\textit{debugging}): aprender a ler os avisos do compilador, controlar a execução linha a linha com o \textbf{GDB} e caçar erros invisíveis de memória com \textit{sanitizers} e Valgrind.
+
 \section{O que é Depuração?}
+\label{sec:dep-conceito}
+
+\textbf{Depuração} é o processo metódico de encontrar, entender e corrigir defeitos (\textit{bugs}) em um programa. Em vez de adivinhar onde o erro está, um bom processo de depuração segue cinco passos claros:
+
+\begin{enumerate}
+    \item \textbf{Reproduzir:} encontrar uma entrada pequena e determinística que faça o erro acontecer sempre.
+    \item \textbf{Observar:} ler exatamente o sintoma (mensagem de erro, linha da falha, valor errado obtido versus esperado).
+    \item \textbf{Formular uma hipótese:} pensar em qual suposição sobre o estado da memória ou do fluxo pode estar errada.
+    \item \textbf{Inspecionar:} verificar os valores reais das variáveis e ponteiros naquele ponto da execução.
+    \item \textbf{Corrigir e validar:} aplicar a correção e rodar novamente os testes para garantir que nenhum outro caso quebrou.
+\end{enumerate}
+
+Espalhar comandos \texttt{printf} pelo código (\textit{printf debugging}) ajuda em casos rápidos, mas tem duas limitações sérias em C: obriga você a editar e recompilar o código a cada suspeita, e se o programa sofrer um \textit{crash} por memória corrompida, o \texttt{printf} pode nem aparecer na tela (por causa do \textit{buffer} de saída) ou esconder o problema mudando o layout da pilha. É aí que ferramentas dedicadas de depuração fazem toda a diferença.
 
 \section{Erros de Compilação e Erros de Execução}
+\label{sec:dep-tipos-erros}
+
+Saber em qual momento o problema acontece já aponta metade da solução:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Fase} & \textbf{Tipo de erro} & \textbf{Exemplos típicos em C} \\
+\hline
+Compilação & Sintaxe ou tipos & Faltou \texttt{;}, variável não declarada, \texttt{*} incompatível \\
+\hline
+Linkagem & Símbolos & \texttt{undefined reference}, \texttt{multiple definition} \\
+\hline
+Execução & \textit{Crash} do SO & \textit{Segmentation Fault}, divisão por zero, \textit{stack overflow} \\
+\hline
+Lógica & Resultado errado & Índice \texttt{i <= n}, usar \texttt{=} no \texttt{if}, fórmula incorreta \\
+\hline
+\end{tabular}
+\end{center}
+
+Os erros mais fáceis de corrigir são os de compilação, porque o compilador recusa gerar o executável e aponta a linha exata. Os mais traiçoeiros em C são os erros de \textbf{comportamento indefinido} (como acessar fora de um vetor ou usar ponteiro não inicializado): o programa pode parecer funcionar em um teste e quebrar misteriosamente em outro.
 
 \section{Avisos do Compilador}
+\label{sec:dep-warnings}
+
+Sua primeira linha de defesa contra bugs silenciosos é gratuita e já está instalada no compilador: ativar os \textbf{avisos} (\textit{warnings}) com as flags \texttt{-Wall -Wextra} (e, em projetos mais rígidos, \texttt{-Werror}, que impede o código de compilar enquanto houver qualquer aviso):
+
+\begin{terminal}
+$ gcc -std=c11 -Wall -Wextra -g programa.c -o programa
+\end{terminal}
+
+Veja exemplos reais de armadilhas que o GCC só denuncia quando compilamos com \texttt{-Wall -Wextra}:
+
+\begin{lstlisting}
+int somar(int a, int b) {
+    int r = a + b;
+    // esquecimento do return: -Wall acusa 'control reaches end of non-void function'
+}
+
+if (x = 0) {
+    // atribuicao dentro do if: -Wall sugere parenteses ou alerta para ==
+}
+
+printf("%d\n", strlen(texto));
+// -Wall acusa que strlen devolve size_t (%zu), e nao int (%d)
+\end{lstlisting}
+
+Habitue-se a tratar todo \textit{warning} como um erro potencial: corrigir os avisos antes mesmo de rodar o programa elimina grande parte das dores de cabeça comuns em C.
 
 \section{Depuração com GDB}
+\label{sec:dep-gdb}
+
+O \textbf{GDB} (\textit{GNU Debugger}) é o depurador padrão do ecossistema GCC. Com ele, você pode pausar o programa em qualquer linha, avançar instrução por instrução, espiar o valor de qualquer variável ou endereço na memória e descobrir exatamente em qual linha ocorreu um \textit{Segmentation Fault}.
+
+Para que o GDB consiga mostrar os nomes das variáveis e o número das linhas do seu código-fonte, é indispensável compilar o programa com a flag \textbf{\texttt{-g}} (informações de depuração):
+
+\begin{terminal}
+$ gcc -std=c11 -Wall -Wextra -g bug.c -o bug
+$ gdb ./bug
+(gdb) list
+(gdb) run
+(gdb) quit
+\end{terminal}
+
+Se o programa encerrar com \textit{Segmentation Fault} enquanto estiver rodando dentro do GDB, o depurador congela a execução exatamente na linha culpada — em vez de apenas imprimir a mensagem genérica de erro e fechar.
 
 \section{Breakpoints e Execução Passo a Passo}
+\label{sec:dep-breakpoints}
+
+Um \textbf{breakpoint} (ponto de parada) diz ao GDB: ``execute normalmente até chegar a esta função ou linha, e então pause''. A partir daí, você controla o avanço linha por linha:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Comando} & \textbf{Atalho} & \textbf{O que faz} \\
+\hline
+\texttt{break main} & \texttt{b main} & Pausa ao entrar na função \texttt{main} \\
+\hline
+\texttt{break arquivo.c:18} & \texttt{b 18} & Pausa na linha 18 do arquivo especificado \\
+\hline
+\texttt{run} & \texttt{r} & Inicia (ou reinicia) a execução do programa \\
+\hline
+\texttt{next} & \texttt{n} & Executa a linha atual \textbf{sem entrar} em funções chamadas \\
+\hline
+\texttt{step} & \texttt{s} & Executa a linha atual \textbf{entrando} na função chamada \\
+\hline
+\texttt{continue} & \texttt{c} & Retoma a execução normal até o próximo breakpoint \\
+\hline
+\texttt{finish} & \texttt{fin} & Termina a função atual e pausa logo após o retorno \\
+\hline
+\end{tabular}
+\end{center}
+
+Observe a diferença entre \texttt{next} e \texttt{step}: se a linha atual chama \texttt{printf}, use \texttt{next} (senão você entrará no código interno da biblioteca padrão); se a linha chama uma função sua com suspeita de bug, use \texttt{step} para entrar nela.
 
 \section{Inspeção de Variáveis e Memória}
+\label{sec:dep-inspecao}
+
+Com o programa pausado em um \textit{breakpoint}, podemos examinar qualquer variável, ponteiro ou bloco alocado na \textit{Heap}:
+
+\begin{terminal}
+(gdb) info locals          # lista todas as variaveis locais do quadro atual
+(gdb) print x              # mostra o valor de x (ou abreviado: p x)
+(gdb) print &x             # mostra o endereco de x na memoria
+(gdb) print *p             # desreferencia o ponteiro p
+(gdb) print *v@5           # exibe 5 elementos consecutivos a partir de v (otimo na Heap!)
+(gdb) display i            # imprime automaticamente 'i' a cada passo (next/step)
+\end{terminal}
+
+O truque \texttt{print *v@n} é especialmente útil para vetores alocados dinamicamente com \texttt{malloc}: como um ponteiro \texttt{int *v} não carrega o tamanho consigo, o sufixo \texttt{@n} avisa ao GDB quantos elementos contíguos da memória ele deve exibir.
 
 \section{Rastreamento da Pilha de Chamadas}
+\label{sec:dep-backtrace}
+
+Quando um programa trava dentro de uma função auxiliar — ou após várias chamadas recursivas (Capítulo 15) —, não basta saber \textit{onde} ele parou: precisamos saber \textbf{quem chamou quem} até chegar ali. O comando \texttt{backtrace} (abreviado \texttt{bt}) exibe toda a pilha de quadros ativos na \textit{Stack} no instante atual:
+
+\begin{terminal}
+Program received signal SIGSEGV, Segmentation fault.
+0x0000555555555169 in preencher (v=0x0, n=5) at bug.c:6
+6       v[0] = 10;
+(gdb) backtrace
+#0  0x0000555555555169 in preencher (v=0x0, n=5) at bug.c:6
+#1  0x000055555555519a in processar () at bug.c:12
+#2  0x00005555555551b2 in main () at bug.c:17
+(gdb) frame 1
+(gdb) info locals
+\end{terminal}
+
+No exemplo acima, o comando \texttt{bt} mostra imediatamente a causa raiz: na linha 17 de \texttt{main}, chamou-se \texttt{processar()} (quadro \texttt{\#1}), que passou \texttt{v=0x0} (\texttt{NULL}) para \texttt{preencher()} (quadro \texttt{\#0}), causando o \textit{Segmentation Fault} na linha 6. Usando \texttt{frame 1} (ou \texttt{up} e \texttt{down}), podemos subir para o quadro de \texttt{processar} e inspecionar por que o ponteiro estava nulo antes mesmo da chamada.
 
 \section{Análise de Erros de Memória}
+\label{sec:dep-memoria}
+
+Alguns bugs de memória são sorrateiros porque não travam o programa imediatamente: escrever 1 byte além do fim de um vetor na \textit{Heap}, ler memória não inicializada ou esquecer um \texttt{free} (vazamento de memória) muitas vezes passam despercebidos em execuções normais. Para caçar esses erros automaticamente, contamos com duas ferramentas essenciais.
+
+\subsection{Sanitizers (\texttt{AddressSanitizer} e \texttt{UBSan})}
+
+Compiladores modernos (GCC e Clang no Linux/macOS/WSL) permitem injetar verificadores automáticos diretamente no executável durante os testes:
+
+\begin{terminal}
+$ gcc -std=c11 -Wall -Wextra -g -fsanitize=address,undefined prog.c -o prog
+$ ./prog
+\end{terminal}
+
+Com \texttt{-fsanitize=address,undefined}, o próprio programa aborta instantaneamente — exibindo a linha exata da alocação, a linha da liberação e a linha do erro — sempre que ocorrer:
+\begin{itemize}
+    \item acesso fora dos limites de um vetor na \textit{Stack} ou na \textit{Heap} (\textit{heap/stack-buffer-overflow});
+    \item acesso após \texttt{free} (\textit{use-after-free}) ou dupla liberação (\textit{double-free});
+    \item vazamentos de memória ao encerrar o programa (\textit{LeakSanitizer});
+    \item comportamentos indefinidos, como divisão por zero, deslocamento de bits inválido ou \textit{overflow} em inteiros com sinal.
+\end{itemize}
+
+\subsection{Valgrind}
+
+No Linux, outra ferramenta clássica que analisa o executável pronto (compilado com \texttt{-g}, sem precisar de \texttt{-fsanitize}) é o \textbf{Valgrind}:
+
+\begin{terminal}
+$ gcc -Wall -Wextra -g lista.c -o lista
+$ valgrind --leak-check=full --track-origins=yes ./lista
+\end{terminal}
+
+Ao final da execução, o Valgrind emite um relatório completo indicando quantos blocos foram alocados com \texttt{malloc}/\texttt{calloc}, quantos foram liberados com \texttt{free} e exatamente em qual linha do código um bloco vazado foi criado ou uma variável não inicializada foi lida.
+
+\begin{importante}
+Nunca entregue um trabalho em C envolvendo ponteiros, alocação dinâmica ou listas encadeadas sem antes testar com \texttt{-Wall -Wextra} e, sempre que disponível no seu ambiente, com \texttt{-fsanitize=address,undefined} ou \texttt{valgrind}. Um código que ``parece funcionar'' sem essas checagens pode estar escondendo um \textit{use-after-free} ou um vazamento grave.
+\end{importante}
+
+\section*{Resumo do Capítulo}
+
+Com este capítulo, encerramos a \textbf{Parte V — Tópicos Avançados}. Vimos que depurar não é tentar correções no escuro, mas seguir um método sistemático apoiado por ferramentas profissionais: ativar avisos com \texttt{-Wall -Wextra}, compilar com símbolos de depuração (\texttt{-g}), usar o \textbf{GDB} para controlar \textit{breakpoints}, inspecionar variáveis e ponteiros (\texttt{print}, \texttt{*v@n}) e rastrear a pilha de chamadas (\texttt{backtrace}), além de detectar erros sutis de memória e vazamentos com \textbf{AddressSanitizer/UBSan} e \textbf{Valgrind}.
+
+Todo o núcleo da linguagem C — dos tipos básicos e ponteiros até modularização, estruturas de dados, bits, recursão e depuração — está agora completo. Na \textbf{Parte VI — Para ir além}, reunimos temas complementares para aprofundar ainda mais sua base em Computação, como algoritmos de ordenação e representação de texto.
+
+\begin{objetivos}
+\begin{itemize}
+    \item Aplicar um método sistemático de depuração (reproduzir, isolar, formular hipótese, inspecionar e validar).
+    \item Diferenciar erros de compilação, linkagem, execução e lógica.
+    \item Utilizar \texttt{-Wall -Wextra} para identificar bugs silenciosos antes mesmo da execução.
+    \item Compilar com \texttt{-g} e usar o GDB (\texttt{break}, \texttt{run}, \texttt{next}, \texttt{step}, \texttt{print}, \texttt{backtrace}) para localizar falhas.
+    \item Detectar vazamentos de memória, acessos inválidos e comportamentos indefinidos com \texttt{-fsanitize=address,undefined} e Valgrind.
+\end{itemize}
+\end{objetivos}
+
+\section*{Exercícios}
+
+\begin{exercicio}
+
+\subsection*{Exercício 1 --- Fixação (Leitura de Avisos)}
+Crie um arquivo propositalmente com três problemas: uma função \texttt{int} sem \texttt{return}, um \texttt{if (x = 5)} e um \texttt{printf("\%d", strlen(s))}. Compile primeiro apenas com \texttt{gcc arquivo.c} e depois com \texttt{gcc -Wall -Wextra arquivo.c}. Compare as mensagens emitidas.
+
+\subsection*{Exercício 2 --- Aplicação (Sessão Guiada de GDB)}
+Escreva um programa que some os elementos de um vetor de 5 inteiros com um erro proposital no laço (\texttt{i <= 5}) ou com um ponteiro \texttt{int *p = NULL;}. Compile com \texttt{-g}, abra no \texttt{gdb}, coloque um \textit{breakpoint} em \texttt{main}, avance com \texttt{next} e use \texttt{print} e \texttt{display} para acompanhar as variáveis passo a passo.
+
+\subsection*{Exercício 3 --- Rastreamento de \textit{Segmentation Fault} com \texttt{bt}}
+Escreva três funções encadeadas (\texttt{main} chama \texttt{f1}, que chama \texttt{f2}, que desreferencia um ponteiro \texttt{NULL} recebido por parâmetro). Execute no GDB até o \texttt{SIGSEGV} e use \texttt{backtrace} e \texttt{frame 1} para inspecionar os parâmetros em cada nível da pilha.
+
+\subsection*{Exercício 4 --- Caça a Vazamentos de Memória}
+Pegue uma implementação de lista encadeada (Capítulo 13) e remova propositalmente a chamada a \texttt{liberar\_lista} no final de \texttt{main}. Execute com \texttt{-fsanitize=address} ou \texttt{valgrind --leak-check=full}, leia o relatório apontando os bytes perdidos e depois restaure a liberação até obter zero vazamentos.
+
+\subsection*{Exercício 5 --- Integrador (Programa Bugado para Corrigir)}
+Copie, compile com \texttt{-Wall -Wextra -g} e depure o programa abaixo (que contém três bugs de memória/lógica):
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n = 4;
+    int *v = malloc(n); // Bug 1
+    for (int i = 0; i <= n; i++) { // Bug 2
+        v[i] = i * 10;
+    }
+    free(v);
+    printf("%d\n", v[0]); // Bug 3
+    return 0;
+}
+\end{lstlisting}
+
+\subsection*{Exercício 6 --- Desafio (Depurando Recursão)}
+Implemente a busca binária recursiva do Capítulo 15 com um erro proposital (por exemplo, \texttt{busca\_binaria(v, ini, meio, alvo)} sem o \texttt{- 1}, causando laço infinito quando o elemento não existe). Compile com \texttt{-g}, execute no GDB até travar e use \texttt{backtrace} (ou \texttt{bt 10}) para observar os quadros repetidos na pilha e diagnosticar a falta de convergência.
+
+\end{exercicio}

@@ -1,6 +1,6 @@
 \chapter{Vetores}
 
-Até agora, cada variável que declaramos guardava exatamente um valor: uma idade, uma nota, um resultado de soma. Mas a maioria dos problemas reais envolve \textbf{coleções} de dados relacionados: as notas de uma turma inteira, os nomes de uma lista de convidados, as temperaturas registradas ao longo de uma semana. Guardar cada um desses valores em uma variável separada (\texttt{nota1}, \texttt{nota2}, \texttt{nota3}, \ldots) rapidamente se torna inviável — e, pior, impede que você processe esses dados com um laço, já que não existe como "percorrer" um conjunto de variáveis independentes.
+Até agora, cada variável que declaramos guardava exatamente um valor: uma idade, uma nota, um resultado de soma. Mas a maioria dos problemas reais envolve \textbf{coleções} de dados relacionados: as notas de uma turma inteira, os nomes de uma lista de convidados, as temperaturas registradas ao longo de uma semana. Guardar cada um desses valores em uma variável separada (\texttt{nota1}, \texttt{nota2}, \texttt{nota3}, \ldots) rapidamente se torna inviável — e, pior, impede que você processe esses dados com um laço, já que não existe como ``percorrer'' um conjunto de variáveis independentes.
 
 Neste capítulo, damos o primeiro passo da Parte II da apostila, dedicada à \textbf{organização de dados}: vamos aprender a usar \textbf{vetores}, a estrutura mais fundamental de C para armazenar múltiplos valores do mesmo tipo sob um único nome.
 
@@ -32,7 +32,7 @@ Para declarar um vetor, informamos o tipo dos elementos, um nome e, entre colche
 int notas[5];
 \end{lstlisting}
 
-Isso reserva espaço para 5 números inteiros consecutivos, todos ainda não inicializados (contendo "lixo de memória", exatamente como discutimos para variáveis simples no Capítulo 2).
+Isso reserva espaço para 5 números inteiros consecutivos, todos ainda não inicializados (contendo ``lixo de memória'', exatamente como discutimos para variáveis simples no Capítulo 2).
 
 Também é possível inicializar um vetor no momento da declaração, informando seus valores entre chaves:
 
@@ -48,7 +48,7 @@ Também é possível combinar tamanho explícito com uma lista de inicializaçã
 int valores[5] = {10, 20}; // valores[2], valores[3] e valores[4] viram 0
 \end{lstlisting}
 
-Quando isso acontece, todas as posições não explicitamente inicializadas são automaticamente preenchidas com \texttt{0} — um dos poucos casos em C em que uma variável recebe um valor inicial "de graça".
+Quando isso acontece, todas as posições não explicitamente inicializadas são automaticamente preenchidas com \texttt{0} — um dos poucos casos em C em que uma variável recebe um valor inicial automaticamente.
 
 \section{Acesso aos Elementos}
 
@@ -120,7 +120,7 @@ void exibir(int vetor[], int tamanho) {
 }
 \end{lstlisting}
 
-Um detalhe crucial: \textbf{o tamanho do vetor não "viaja" junto com ele} quando passado para uma função. Diferente do que acontece dentro do próprio arquivo, onde o compilador sabe que \texttt{notas} tem 5 elementos porque viu sua declaração, uma função que recebe um vetor como parâmetro só enxerga o endereço do seu primeiro elemento — ela não tem como saber, sozinha, onde ele termina. Por isso, é uma convenção quase universal em C passar o tamanho do vetor como um \textbf{segundo parâmetro}, como fizemos acima com \texttt{tamanho}.
+Um detalhe crucial: \textbf{o tamanho do vetor não ``viaja'' junto com ele} quando passado para uma função. Diferente do que acontece dentro do próprio arquivo, onde o compilador sabe que \texttt{notas} tem 5 elementos porque viu sua declaração, uma função que recebe um vetor como parâmetro só enxerga o endereço do seu primeiro elemento — ela não tem como saber, sozinha, onde ele termina. Por isso, é uma convenção quase universal em C passar o tamanho do vetor como um \textbf{segundo parâmetro}, como fizemos acima com \texttt{tamanho}.
 
 Outro ponto importante: diferente da passagem por valor que estudamos no Capítulo 4, \textbf{alterações feitas nos elementos de um vetor dentro de uma função afetam o vetor original}, fora dela:
 
@@ -171,7 +171,7 @@ Grande parte dos problemas envolvendo vetores se resume a variações de um pequ
     \item \textbf{Maior e menor elemento}: percorrer o vetor guardando, em uma variável auxiliar, o maior (ou menor) valor encontrado até o momento.
     \item \textbf{Busca}: percorrer o vetor procurando um valor específico, geralmente interrompendo o laço com \texttt{break} assim que ele é encontrado.
     \item \textbf{Contagem de ocorrências}: percorrer o vetor contando quantas vezes um valor (ou uma condição) aparece.
-    \item \textbf{Inversão}: trocar os elementos das extremidades para o centro, geralmente usando dois índices que se aproximam.
+    \item \textbf{Inversão}: trocar os elementos das extremidades rumo ao centro, usando dois índices que se aproximam.
     \item \textbf{Cópia}: percorrer um vetor de origem, copiando cada elemento para as posições correspondentes de um vetor de destino.
 \end{itemize}
 

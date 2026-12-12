@@ -1,15 +1,254 @@
 \chapter{Recursão}
 
+Imagine que você precisa calcular o fatorial de um número, percorrer todos os diretórios dentro de uma pasta (que podem conter outras pastas indefinidamente) ou mover uma torre de discos nas Torres de Hanói. Em alguns desses problemas, escrever um único laço \texttt{for} ou \texttt{while} é trivial; em outros — especialmente quando o problema possui uma estrutura naturalmente dividida em subproblemas idênticos menores —, tentar controlar tudo com vários laços e índices manuais se torna complexo e confuso.
+
+A \textbf{recursão} oferece outra forma de pensar a repetição: em vez de escrever um laço explícito, escrevemos uma função que \textbf{chama a si mesma} sobre uma versão menor e mais simples do próprio problema. Neste capítulo, vamos entender como a recursão funciona, rastreá-la passo a passo sobre a memória \textit{Stack} e aprender quando vale a pena usá-la em vez de um laço tradicional.
+
 \section{O que é Recursão?}
+\label{sec:rec-conceito}
+
+Dizemos que uma função é \textbf{recursiva} quando ela inclui, dentro do seu próprio corpo, uma chamada a si mesma. À primeira vista, isso pode parecer circular — como definir uma palavra usando a própria palavra no dicionário. A diferença é que, na programação, \textbf{cada nova chamada precisa trabalhar sobre um problema estritamente menor}, aproximando-se de um caso tão simples que já sabemos responder diretamente.
+
+Considere o cálculo do fatorial de um número inteiro $n \ge 0$:
+\begin{itemize}
+    \item $0! = 1$ (resposta imediata, sem precisar de outro cálculo);
+    \item para $n > 0$, $n! = n \times (n - 1)!$ (a definição de $n!$ depende do mesmo problema aplicado a $n - 1$).
+\end{itemize}
+
+Em C, essa definição matemática se traduz quase literalmente em código:
+
+\begin{lstlisting}
+int fatorial(int n) {
+    if (n <= 1) {
+        return 1;                    // caso base
+    }
+    return n * fatorial(n - 1);      // caso recursivo
+}
+\end{lstlisting}
 
 \section{Caso Base e Caso Recursivo}
+\label{sec:rec-caso-base}
+
+Toda função recursiva correta é formada obrigatoriamente por duas partes:
+
+\begin{enumerate}
+    \item \textbf{Caso base (condição de parada):} a situação mais simples possível, cujo resultado é devolvido diretamente \textbf{sem} fazer nenhuma nova chamada recursiva. Sem um caso base alcançável, a função nunca para.
+    \item \textbf{Caso recursivo (passo de redução):} divide ou reduz a entrada atual para um subproblema menor que converge em direção ao caso base, chamando a própria função com essa entrada reduzida.
+\end{enumerate}
+
+Para testar rapidamente se uma função recursiva está bem desenhada, faça três perguntas:
+\begin{itemize}
+    \item Existe pelo menos um caso base sem chamada recursiva?
+    \item Toda chamada recursiva altera o argumento de forma a aproximá-lo do caso base?
+    \item Se todas as chamadas menores funcionarem corretamente, a combinação final devolve a resposta certa?
+\end{itemize}
+
+\begin{errocomum}
+Esquecer o caso base ou chamar a recursão sem reduzir o problema:
+\begin{lstlisting}
+int contar_errado(int n) {
+    printf("%d\n", n);
+    return contar_errado(n); // ERRO: n nunca muda e nao ha caso base!
+}
+\end{lstlisting}
+Diferente de um laço \texttt{while (1)} infinito (que fica rodando indefinidamente consumindo CPU), uma recursão infinita consome memória nova na \textit{Stack} a cada chamada — e em poucos milissegundos derruba o programa com um \textbf{estouro de pilha} (\textit{stack overflow}).
+\end{errocomum}
 
 \section{Rastreamento da Execução}
+\label{sec:rec-rastreamento}
+
+Uma dúvida muito comum no começo é: \textit{``quando \texttt{fatorial(4)} chama \texttt{fatorial(3)}, o valor \texttt{4} não é sobrescrito?''}
+
+A resposta é \textbf{não}, graças ao que aprendemos no Capítulo 9: cada chamada cria seu próprio \textbf{quadro de ativação} na \textit{Stack}, com sua própria variável local \texttt{n}. Nenhuma chamada enxerga nem altera o \texttt{n} da chamada anterior.
+
+Acompanhe o rastreamento completo de \texttt{fatorial(4)} em duas fases — a \textbf{descida} (empilhando chamadas pendentes) e o \textbf{retorno} (resolvendo as multiplicações na volta):
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Passo} & \textbf{Chamada / Retorno} & \textbf{O que fica pendente na Stack} \\
+\hline
+1 (ida) & \texttt{fatorial(4)} chama \texttt{fatorial(3)} & espera \texttt{4 * fatorial(3)} \\
+2 (ida) & \texttt{fatorial(3)} chama \texttt{fatorial(2)} & espera \texttt{3 * fatorial(2)} \\
+3 (ida) & \texttt{fatorial(2)} chama \texttt{fatorial(1)} & espera \texttt{2 * fatorial(1)} \\
+4 (base) & \texttt{fatorial(1)} atinge caso base & devolve \texttt{1} \\
+\hline
+5 (volta) & \texttt{fatorial(2)} calcula \texttt{2 * 1} & devolve \texttt{2} \\
+6 (volta) & \texttt{fatorial(3)} calcula \texttt{3 * 2} & devolve \texttt{6} \\
+7 (volta) & \texttt{fatorial(4)} calcula \texttt{4 * 6} & devolve \texttt{24} para \texttt{main} \\
+\hline
+\end{tabular}
+\end{center}
+
+Observe um detalhe útil: fazer uma ação \textbf{antes} da chamada recursiva executa na descida; fazer uma ação \textbf{depois} da chamada recursiva executa na volta (como imprimir um vetor de trás para frente ou desempilhar resultados).
 
 \section{Recursão e Pilha de Chamadas}
+\label{sec:rec-pilha}
+
+Como vimos no Capítulo 9, toda chamada de função empilha um novo \textit{stack frame} contendo os parâmetros, as variáveis locais e o endereço de retorno. Em uma chamada recursiva de profundidade $k$ (isto é, com $k$ chamadas ativas simultaneamente antes de atingir o caso base), haverá \textbf{$k$ quadros empilhados ao mesmo tempo na \textit{Stack}}.
+
+Essa ligação explica imediatamente por que a recursão consome memória proporcional à sua profundidade máxima:
+\begin{itemize}
+    \item Em \texttt{fatorial(10)}, existem apenas 10 quadros simultâneos — o gasto de memória é minúsculo.
+    \item Em uma função recursiva que tenta somar de \texttt{1} até \texttt{1.000.000} fazendo \texttt{n + soma(n - 1)}, seriam necessários 1 milhão de quadros simultâneos na \textit{Stack}, ultrapassando facilmente o limite típico de poucos megabytes e causando \textbf{\textit{stack overflow}}.
+\end{itemize}
 
 \section{Recursão versus Iteração}
+\label{sec:rec-vs-iteracao}
+
+Qualquer algoritmo recursivo pode ser reescrito de forma iterativa (com laços \texttt{for} ou \texttt{while} e, nos casos mais complexos, uma pilha explícita como vimos no Capítulo 13), e vice-versa. A escolha entre os dois depende do problema:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Critério} & \textbf{Iteração (Laços)} & \textbf{Recursão} \\
+\hline
+Consumo de memória & $O(1)$ (poucas variáveis) & $O(\text{profundidade})$ na \textit{Stack} \\
+\hline
+Sobrecarga de chamadas & Nenhuma & Empilha/desempilha quadros \\
+\hline
+Legibilidade em problemas simples & Alta (ex.: somar vetor) & Desnecessária \\
+\hline
+Legibilidade em divisão/árvores & Exige pilha manual & Muito clara e concisa \\
+\hline
+\end{tabular}
+\end{center}
+
+Compare as duas versões para somar os elementos de um vetor:
+
+\begin{lstlisting}
+// Versao iterativa (preferivel para percursos lineares simples)
+int soma_iter(const int v[], int n) {
+    int total = 0;
+    for (int i = 0; i < n; i++) {
+        total += v[i];
+    }
+    return total;
+}
+
+// Versao recursiva (util para praticar o raciocinio)
+int soma_rec(const int v[], int n) {
+    if (n <= 0) return 0;
+    return v[n - 1] + soma_rec(v, n - 1);
+}
+\end{lstlisting}
+
+Como regra prática: se um problema é uma repetição linear simples (como percorrer um vetor ou calcular fatorial/Fibonacci), a versão iterativa costuma ser mais rápida e segura contra estouro de pilha; já em algoritmos de \textbf{divisão e conquista} (como busca binária, Merge Sort e Quick Sort) ou estruturas hierárquicas (árvores e labirintos), a recursão torna o código muito mais limpo.
 
 \section{Exemplos Clássicos}
+\label{sec:rec-exemplos}
+
+\subsection{Sequência de Fibonacci (e o perigo da recomputação)}
+
+A sequência de Fibonacci ($0, 1, 1, 2, 3, 5, 8, \dots$) é definida por $F(0) = 0$, $F(1) = 1$ e $F(n) = F(n - 1) + F(n - 2)$:
+
+\begin{lstlisting}
+long fib_rec(int n) {
+    if (n <= 1) return n;
+    return fib_rec(n - 1) + fib_rec(n - 2);
+}
+\end{lstlisting}
+
+Embora seja um exemplo didático famoso, \texttt{fib\_rec} esconde uma armadilha séria de desempenho: para calcular \texttt{fib\_rec(5)}, ela calcula \texttt{fib\_rec(3)} duas vezes, \texttt{fib\_rec(2)} três vezes, gerando uma árvore de chamadas que cresce \textbf{exponencialmente} ($O(2^n)$). Para \texttt{n = 45}, a versão recursiva ingênua já faz mais de 2 bilhões de chamadas, enquanto um simples laço \texttt{for} calcula em 45 passos!
+
+\subsection{Busca Binária Recursiva}
+
+Em um vetor já \textbf{ordenado}, podemos encontrar um valor descartando metade do vetor a cada passo: comparamos com o elemento do meio (\texttt{meio}); se for menor, buscamos recursivamente na metade esquerda; se for maior, na metade direita:
+
+\begin{lstlisting}
+int busca_binaria(const int v[], int ini, int fim, int alvo) {
+    if (ini > fim) {
+        return -1; // caso base: intervalo vazio (nao encontrado)
+    }
+    int meio = ini + (fim - ini) / 2;
+    if (v[meio] == alvo) {
+        return meio; // caso base: encontrado!
+    }
+    if (alvo < v[meio]) {
+        return busca_binaria(v, ini, meio - 1, alvo);
+    }
+    return busca_binaria(v, meio + 1, fim, alvo);
+}
+\end{lstlisting}
+
+Aqui, a profundidade máxima na \textit{Stack} para um vetor de 1 milhão de elementos é de apenas $\approx 20$ chamadas ($O(\log n)$) — rápido, seguro e elegante.
+
+\subsection{Torres de Hanói}
+
+No quebra-cabeça das Torres de Hanói, queremos mover $n$ discos de um pino origem (\texttt{orig}) para um destino (\texttt{dest}) usando um pino auxiliar (\texttt{aux}), sem nunca colocar um disco maior sobre um menor. O raciocínio recursivo reduz o problema de $n$ discos a três passos:
+\begin{enumerate}
+    \item Mover os $n - 1$ discos menores de \texttt{orig} para \texttt{aux} (usando \texttt{dest} como apoio).
+    \item Mover o maior disco restante diretamente de \texttt{orig} para \texttt{dest}.
+    \item Mover os $n - 1$ discos de \texttt{aux} para \texttt{dest} (usando \texttt{orig} como apoio).
+\end{enumerate}
+
+\begin{lstlisting}
+void hanoi(int n, char orig, char dest, char aux) {
+    if (n <= 0) return;
+    hanoi(n - 1, orig, aux, dest);
+    printf("Mover disco %d de %c para %c\n", n, orig, dest);
+    hanoi(n - 1, aux, dest, orig);
+}
+\end{lstlisting}
 
 \section{Limitações e Erros Comuns}
+\label{sec:rec-erros}
+
+\begin{itemize}
+    \item \textbf{Falta de caso base ou de convergência:} provoca recursão infinita e \textit{stack overflow}.
+    \item \textbf{Esquecer o \texttt{return} na chamada recursiva:} escrever apenas \texttt{fatorial(n - 1);} sem \texttt{return} faz a função perder o valor devolvido pela subchamada.
+    \item \textbf{Profundidade excessiva para entradas grandes:} mesmo com caso base correto, profundidades na casa de centenas de milhares de níveis estouram a \textit{Stack}.
+    \item \textbf{Recomputação repetida:} algoritmos com múltiplas ramificações sobre os mesmos subproblemas (como \texttt{fib\_rec}) explodem em complexidade exponencial.
+    \item \textbf{Alterar variáveis globais ou estáticas sem cuidado:} em recursão, cada chamada espera estado próprio nos parâmetros; compartilhar uma variável \texttt{static} entre níveis pode corromper o retorno.
+\end{itemize}
+
+\section*{Resumo do Capítulo}
+
+Neste capítulo, estudamos a recursão como uma técnica em que uma função resolve um problema reduzindo-o a instâncias menores de si mesma até alcançar um \textbf{caso base}. Vimos como o rastreamento envolve uma fase de descida e uma de retorno sobre quadros individuais na \textit{Stack}, entendemos por que a profundidade máxima limita o uso da recursão em entradas muito grandes (\textit{stack overflow}) e comparamos recursão e iteração em exemplos clássicos como fatorial, Fibonacci, busca binária e Torres de Hanói.
+
+No último capítulo da Parte V, aprenderemos as ferramentas práticas para investigar, rastrear e corrigir erros quando os programas — recursivos ou não — falham em tempo de execução: a \textbf{depuração}.
+
+\begin{objetivos}
+\begin{itemize}
+    \item Identificar e estruturar o caso base e o caso recursivo em uma função.
+    \item Rastrear chamadas recursivas passo a passo, distinguindo ações na ida e na volta.
+    \item Explicar a relação entre profundidade recursiva, \textit{stack frames} e \textit{stack overflow}.
+    \item Comparar soluções recursivas e iterativas quanto a clareza, memória e desempenho.
+    \item Reconhecer problemas de recomputação exponencial (como Fibonacci recursivo ingênuo).
+    \item Implementar algoritmos clássicos recursivos, incluindo busca binária e Torres de Hanói.
+\end{itemize}
+\end{objetivos}
+
+\section*{Exercícios}
+
+\begin{exercicio}
+
+\subsection*{Exercício 1 --- Fixação (Potência Recursiva)}
+Implemente uma função recursiva \texttt{long potencia(int base, int exp)} (para $\text{exp} \ge 0$) usando a definição $\text{base}^0 = 1$ e $\text{base}^{\text{exp}} = \text{base} \times \text{base}^{\text{exp}-1}$.
+
+\subsection*{Exercício 2 --- Aplicação (Soma dos Dígitos)}
+Escreva uma função recursiva \texttt{int soma\_digitos(int n)} que receba um inteiro não negativo e devolva a soma de seus dígitos (por exemplo, para \texttt{2026}, devolve $2+0+2+6 = 10$). Dica: use \texttt{n \% 10} e \texttt{n / 10}.
+
+\subsection*{Exercício 3 --- Vetores e Recursão}
+Implemente recursivamente \texttt{int maior\_elemento(const int v[], int n)} para devolver o maior valor de um vetor de tamanho $n \ge 1$, além de verificar recursivamente se um vetor é palíndromo (\texttt{int eh\_palindromo(const int v[], int ini, int fim)}).
+
+\subsection*{Exercício 4 --- Rastreamento (Ida vs. Volta)}
+Sem compilar primeiro, preveja exatamente o que o trecho abaixo imprime ao chamar \texttt{enigma(4)}, e depois execute para confirmar:
+\begin{lstlisting}
+void enigma(int n) {
+    if (n <= 0) return;
+    printf("%d ", n);
+    enigma(n - 1);
+    printf("%d ", n);
+}
+\end{lstlisting}
+
+\subsection*{Exercício 5 --- Integrador (Busca Binária vs. Fibonacci)}
+Escreva um programa que compare o número de chamadas feitas por \texttt{fib\_rec(35)} (usando um contador passado por ponteiro \texttt{long *chamadas}) com o tempo de execução de uma versão iterativa equivalente. Em seguida, implemente a busca binária recursiva para localizar valores em um vetor ordenado de 20 elementos.
+
+\subsection*{Exercício 6 --- Desafio (Conversão para Binário e Exponenciação Rápida)}
+Escreva uma função recursiva \texttt{void imprimir\_binario\_rec(unsigned int n)} que imprima a representação binária de \texttt{n} na ordem correta aproveitando o retorno da pilha de chamadas (imprima \texttt{n \% 2} \textbf{depois} da chamada recursiva!). Em seguida, melhore o Exercício 1 implementando a exponenciação rápida em $O(\log \text{exp})$: se \texttt{exp} for par, calcule a metade e multiplique por ela mesma.
+
+\end{exercicio}

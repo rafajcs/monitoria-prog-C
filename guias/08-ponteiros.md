@@ -17,7 +17,7 @@ Um ponteiro é uma variável que não guarda um valor comum — ela guarda um **
 
 - **`&`**: operador de endereço — devolve onde uma variável está armazenada na memória.
 - **`*` na declaração**: declara um ponteiro (`int *p;` — "`p` aponta para um `int`").
-- **`*` no uso**: operador de desreferenciamento — acessa o valor armazenado no endereço apontado.
+- **`*` no uso**: operador de desreferenciação — acessa o valor armazenado no endereço apontado.
 - **Passagem por referência (simulada)**: em C, para uma função alterar uma variável de fora, ela precisa receber o **endereço** dessa variável, e não uma cópia do valor.
 - **Vetor = ponteiro constante**: retomando o Capítulo 5, o nome de um vetor já é o endereço do seu primeiro elemento — por isso vetores "passam por referência" naturalmente, sem precisar de `&`.
 - **Ponteiro nulo (`NULL`)**: um ponteiro que não aponta para lugar nenhum. Sempre inicialize ponteiros que ainda não têm um endereço válido.

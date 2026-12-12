@@ -6,7 +6,7 @@ No Capítulo 5, aprendemos a organizar uma sequência de valores em um vetor. No
 \textit{Se um vetor é uma sequência de elementos, o que acontece quando cada elemento dessa sequência é, ele próprio, um vetor?}
 \end{quote}
 
-A resposta é uma \textbf{matriz} (ou, de forma mais geral, um \textbf{array multidimensional}): uma estrutura organizada em mais de uma dimensão, útil sempre que os dados que você precisa representar têm, naturalmente, mais de um "eixo" — como linhas e colunas de uma tabela, ou as casas de um tabuleiro.
+A resposta é uma \textbf{matriz} (ou, de forma mais geral, um \textbf{array multidimensional}): uma estrutura organizada em mais de uma dimensão, útil sempre que os dados que você precisa representar têm, naturalmente, mais de um ``eixo'' — como linhas e colunas de uma tabela, ou as casas de um tabuleiro.
 
 \section{Conceito de Arrays Multidimensionais}
 
@@ -77,7 +77,7 @@ printf("%d\n", matriz[1][2]); // acessa a linha 1, coluna 2: exibe 6
 matriz[0][0] = 100;            // altera a linha 0, coluna 0
 \end{lstlisting}
 
-A ordem dos índices importa: \texttt{matriz[1][2]} e \texttt{matriz[2][1]} referem-se a posições diferentes (e a segunda sequer seria válida na matriz do exemplo acima, que só tem 3 colunas). Um erro comum é inverter mentalmente essa ordem, especialmente ao traduzir um problema descrito em termos de "linha X, coluna Y" para código — vamos retomar esse cuidado na Seção~\ref{sec:matrizes-erros}.
+A ordem dos índices importa: \texttt{matriz[1][2]} e \texttt{matriz[2][1]} referem-se a posições diferentes (e a segunda sequer seria válida na matriz do exemplo acima, que só tem 3 colunas). Um erro comum é inverter mentalmente essa ordem, especialmente ao traduzir um problema descrito em termos de ``linha X, coluna Y'' para código — vamos retomar esse cuidado na Seção~\ref{sec:matrizes-erros}.
 
 \section{Percorrendo Matrizes}
 \label{sec:matrizes-percorrendo}
@@ -111,7 +111,7 @@ Em C, essa conversão segue a chamada \textbf{ordem row-major} (ordem por linhas
 \end{tabular}
 }
 \\[2pt]
-\textit{matriz 2×3 armazenada como um bloco contínuo de 6 elementos}
+\textit{matriz $2 \times 3$ armazenada como um bloco contínuo de 6 elementos}
 \end{center}
 
 Essa organização explica por que, ao declarar um parâmetro de matriz em uma função (Seção~\ref{sec:matrizes-funcoes}), o número de \textbf{colunas} precisa ser sempre conhecido: é essa informação que permite ao compilador calcular corretamente o deslocamento até qualquer elemento \texttt{matriz[i][j]}, mesmo enxergando a memória apenas como uma sequência contínua de valores.
@@ -144,7 +144,7 @@ Assim como fizemos para vetores, vale a pena conhecer bem um pequeno conjunto de
 \begin{itemize}
     \item \textbf{Soma de matrizes}: percorrer ambas as matrizes com os mesmos índices \texttt{i} e \texttt{j}, somando os elementos correspondentes em uma matriz resultado.
     \item \textbf{Multiplicação por escalar}: percorrer a matriz multiplicando cada elemento por um valor fixo.
-    \item \textbf{Transposição}: criar uma nova matriz em que a linha \texttt{i} da matriz original se torna a coluna \texttt{i} da nova matriz (ou seja, \texttt{transposta[j][i] = original[i][j]}).
+    \item \textbf{Transposição}: criar uma nova matriz em que a linha \texttt{i} da matriz original se torna a coluna \texttt{i} da nova matriz (isto é, \texttt{T[j][i] = M[i][j]}).
     \item \textbf{Diagonal principal}: os elementos em que o índice da linha é igual ao da coluna (\texttt{matriz[i][i]}), presentes apenas em matrizes quadradas.
     \item \textbf{Maior elemento}: percorrer todos os elementos com laços aninhados, guardando o maior valor encontrado até o momento — a mesma lógica usada em vetores, agora com dois índices.
     \item \textbf{Soma de linhas/colunas}: acumular, separadamente, a soma de cada linha (ou de cada coluna) da matriz.
@@ -169,8 +169,8 @@ Reconhecer esses padrões é útil não apenas para resolver exercícios, mas pa
 \label{sec:matrizes-erros}
 
 \begin{itemize}
-    \item Confundir linha e coluna ao acessar um elemento, escrevendo \texttt{matriz[coluna][linha]} em vez de \texttt{matriz[linha][coluna]}.
-    \item Inverter as dimensões ao declarar a matriz (por exemplo, declarar \texttt{int matriz[4][3]} quando o problema exige 3 linhas e 4 colunas).
+    \item Confundir linha e coluna no acesso, escrevendo \texttt{m[coluna][linha]} em vez de \texttt{m[linha][coluna]}.
+    \item Inverter as dimensões na declaração (por exemplo, escrever \texttt{int m[4][3]} para 3 linhas e 4 colunas).
     \item Ultrapassar os limites válidos de linha ou de coluna, de forma semelhante ao que já vimos com vetores no Capítulo 5.
     \item Assumir que os índices de linha e coluna começam em \texttt{1}, em vez de \texttt{0}.
     \item Errar a condição de um dos dois laços \texttt{for} (por exemplo, usar o número de linhas como limite do laço que deveria percorrer as colunas).
@@ -210,7 +210,7 @@ Escreva uma função \texttt{void transpor(int origem[][3], int destino[][2], in
 Implemente o jogo da velha para dois jogadores no terminal: represente o tabuleiro como uma matriz \texttt{3x3} de \texttt{char}, exiba-o formatado a cada jogada, leia a posição desejada por cada jogador (linha e coluna) e verifique, a cada rodada, se algum jogador venceu ou se houve empate.
 
 \subsection*{Exercício 5 --- Desafio}
-Escreva um programa que represente uma imagem simplificada em escala de cinza como uma matriz de inteiros (valores de \texttt{0} a \texttt{255}). Implemente uma função que "espelhe" a imagem horizontalmente (invertendo a ordem dos elementos em cada linha) e outra que calcule o valor médio de intensidade de toda a imagem.
+Escreva um programa que represente uma imagem simplificada em escala de cinza como uma matriz de inteiros (valores de \texttt{0} a \texttt{255}). Implemente uma função que ``espelhe'' a imagem horizontalmente (invertendo a ordem dos elementos em cada linha) e outra que calcule o valor médio de intensidade de toda a imagem.
 
 \end{exercicio}
 %========================================

@@ -1,6 +1,6 @@
 \chapter{Controle de Fluxo}
 
-Até agora, todos os nossos programas seguiram um caminho único: a execução começa na primeira linha de \texttt{main} e segue, sequencialmente, até a última. Isso é suficiente para calcular expressões e exibir resultados, mas está longe de representar a maioria dos problemas reais. Precisamos que o computador seja capaz de \textbf{tomar decisões} ("se a senha estiver correta, libere o acesso") e de \textbf{repetir ações} ("some cada nota digitada até o usuário informar que terminou").
+Até agora, todos os nossos programas seguiram um caminho único: a execução começa na primeira linha de \texttt{main} e segue, sequencialmente, até a última. Isso é suficiente para calcular expressões e exibir resultados, mas está longe de representar a maioria dos problemas reais. Precisamos que o computador seja capaz de \textbf{tomar decisões} (``se a senha estiver correta, libere o acesso'') e de \textbf{repetir ações} (``some cada nota digitada até o usuário informar que terminou'').
 
 É exatamente isso que as estruturas de \textbf{controle de fluxo} nos permitem fazer: alterar a ordem natural de execução das instruções, com base em condições que só podem ser avaliadas durante a execução do programa. Neste capítulo, vamos estudar as duas grandes famílias dessas estruturas em C: as \textbf{condicionais}, que desviam o fluxo, e os \textbf{laços} (ou \textit{loops}), que o repetem.
 
@@ -106,7 +106,7 @@ int idade = 20;
 char *status = (idade >= 18) ? "maior" : "menor";
 \end{lstlisting}
 
-A expressão \texttt{condicao ? valor\_se\_verdadeiro : valor\_se\_falso} é equivalente a um \texttt{if-else} que atribui um valor a uma variável, mas escrita em uma única linha. É útil para casos simples, mas deve ser evitada quando a lógica se torna muito complexa — nesse caso, um \texttt{if-else} tradicional costuma ser mais legível.
+A expressão \texttt{condicao ? valor\_se\_verdadeiro : valor\_se\_falso} equivale a um \texttt{if-else} que atribui um valor a uma variável, mas escrita em uma única linha. É útil para casos simples, mas deve ser evitada quando a lógica se torna muito complexa — nesse caso, um \texttt{if-else} tradicional costuma ser mais legível.
 
 \subsection{A estrutura \texttt{switch}}
 
@@ -222,7 +222,7 @@ while (i <= 5) {
     // faltou i++; o laco nunca termina!
 }
 \end{lstlisting}
-Todo laço controlado por condição precisa de algo que, eventualmente, torne essa condição falsa. Antes de compilar um laço \texttt{while} ou \texttt{do-while}, pergunte-se sempre: \textbf{"o que, dentro deste bloco, está caminhando para tornar a condição falsa?"} Se a resposta for "nada", você encontrou um laço infinito antes mesmo de executá-lo.
+Todo laço controlado por condição precisa de algo que, eventualmente, torne essa condição falsa. Antes de compilar um laço \texttt{while} ou \texttt{do-while}, pergunte-se sempre: \textbf{``o que, dentro deste bloco, está caminhando para tornar a condição falsa?''} Se a resposta for ``nada'', você encontrou um laço infinito antes mesmo de executá-lo.
 \end{errocomum}
 
 \subsection{\texttt{break} e \texttt{continue}}
@@ -293,7 +293,7 @@ Escreva um programa que leia um número inteiro digitado pelo usuário e informe
 Escreva um programa que utilize um laço \texttt{for} para exibir todos os números de 1 a 100 que sejam múltiplos de 3 \textbf{ou} de 5. Em seguida, utilizando um segundo laço, calcule e exiba a soma de todos esses números.
 
 \subsection*{Exercício 3 --- Desafio}
-Escreva um programa que simule um menu simples utilizando \texttt{do-while} e \texttt{switch}. O menu deve oferecer três opções (por exemplo, "1. Somar dois números", "2. Verificar se um número é par ou ímpar", "0. Sair") e continuar sendo exibido até que o usuário escolha a opção de sair.
+Escreva um programa que simule um menu simples utilizando \texttt{do-while} e \texttt{switch}. O menu deve oferecer três opções (por exemplo, ``1. Somar dois números'', ``2. Verificar se um número é par ou ímpar'', ``0. Sair'') e continuar sendo exibido até que o usuário escolha a opção de sair.
 
 Depois de implementar o programa, reflita: por que o \texttt{do-while} é mais adequado do que um \texttt{while} comum nesse cenário? O que mudaria no comportamento do programa se você tivesse usado um \texttt{while} no lugar?
 

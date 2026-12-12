@@ -1,19 +1,317 @@
 \chapter{Algoritmos de Ordenação}
 
+Organizar dados em ordem crescente ou decrescente é uma das tarefas mais antigas e frequentes da Computação. No Capítulo 15, vimos que a busca binária consegue localizar um elemento entre 1 milhão de registros em cerca de 20 comparações — mas exige uma condição fundamental: o vetor precisa estar \textbf{previamente ordenado}.
+
+Além de viabilizar buscas rápidas, ordenar dados facilita relatórios, remoção de duplicatas, junção de tabelas e cálculo de medianas. Neste capítulo complementar da \textbf{Parte VI}, vamos implementar e comparar cinco algoritmos clássicos de ordenação em C — três quadráticos ($O(n^2)$) e dois de divisão e conquista ($O(n \log n)$) — aplicando diretamente vetores, \texttt{struct}s, alocação dinâmica e recursão.
+
 \section{O Problema da Ordenação}
+\label{sec:ord-problema}
+
+Dado um vetor \texttt{v} com $n$ elementos, \textbf{ordenar} em ordem não decrescente significa rearranjar esses mesmos elementos na memória de modo que:
+\[
+v[0] \le v[1] \le v[2] \le \dots \le v[n - 1].
+\]
+
+Ao analisar algoritmos de ordenação, duas propriedades qualitativas são especialmente importantes:
+
+\begin{itemize}
+    \item \textbf{Ordenação \textit{in-place}:} o algoritmo ordena usando apenas uma quantidade constante $O(1)$ (ou muito pequena) de memória extra, trocando os elementos dentro do próprio vetor original em vez de alocar uma cópia completa na \textit{Heap}.
+    \item \textbf{Estabilidade:} um algoritmo é \textbf{estável} quando elementos com chaves iguais mantêm a mesma ordem relativa que tinham antes da ordenação.
+\end{itemize}
+
+Por que estabilidade importa? Imagine ordenar um vetor de \texttt{struct Aluno} primeiro por nome (ordem alfabética) e depois pela nota: se o segundo algoritmo for estável, todos os alunos empatados na mesma nota continuarão em ordem alfabética entre si.
 
 \section{Complexidade e Eficiência dos Algoritmos}
+\label{sec:ord-complexidade}
+
+No Capítulo 13, introduzimos a notação Big-O para comparar algoritmos independentemente do computador usado. Em ordenação, costumamos analisar três cenários para uma entrada de tamanho $n$:
+
+\begin{itemize}
+    \item \textbf{Melhor caso:} quando o vetor já chega ordenado.
+    \item \textbf{Caso médio:} quando os elementos vêm em uma distribuição aleatória típica.
+    \item \textbf{Pior caso:} a entrada mais desfavorável possível (por exemplo, vetor em ordem exatamente inversa).
+\end{itemize}
+
+A diferença prática entre algoritmos quadráticos ($O(n^2)$) e log-lineares ($O(n \log n)$) fica evidente quando $n$ cresce:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|r|r|r|}
+\hline
+\textbf{Tamanho $n$} & \textbf{Passos $\approx n^2$} & \textbf{Passos $\approx n \log_2 n$} \\
+\hline
+100 & 10.000 & $\approx 664$ \\
+\hline
+10.000 & 100.000.000 & $\approx 132.877$ \\
+\hline
+100.000 & 10.000.000.000 & $\approx 1.660.964$ \\
+\hline
+\end{tabular}
+\end{center}
+
+Para 100 mil elementos, um algoritmo $O(n^2)$ realiza na casa de bilhões de operações (podendo levar vários segundos ou minutos), enquanto um algoritmo $O(n \log n)$ resolve o mesmo problema em poucos milissegundos.
 
 \section{Ordenação por Bolha (Bubble Sort)}
+\label{sec:ord-bubble}
+
+O \textbf{Bubble Sort} percorre o vetor repetidamente comparando pares vizinhos (\texttt{v[j]} e \texttt{v[j + 1]}) e trocando-os sempre que estiverem fora de ordem. A cada passada completa, o maior elemento restante ``flutua'' até sua posição definitiva no final do vetor.
+
+Adicionando uma flag booleana \texttt{trocou}, interrompemos o algoritmo imediatamente caso uma passada inteira termine sem nenhuma troca — garantindo $O(n)$ no melhor caso:
+
+\begin{lstlisting}
+void bubble_sort(int v[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int trocou = 0;
+        for (int j = 0; j < n - 1 - i; j++) {
+            if (v[j] > v[j + 1]) {
+                int tmp = v[j];
+                v[j] = v[j + 1];
+                v[j + 1] = tmp;
+                trocou = 1;
+            }
+        }
+        if (!trocou) {
+            break; // vetor ja esta ordenado
+        }
+    }
+}
+\end{lstlisting}
+
+O Bubble Sort é \textbf{estável} e \textbf{\textit{in-place}}, mas costuma ser o mais lento na prática em casos médios e piores ($O(n^2)$) por fazer muitas trocas sucessivas.
 
 \section{Ordenação por Seleção (Selection Sort)}
+\label{sec:ord-selection}
+
+O \textbf{Selection Sort} divide mentalmente o vetor em duas partes: uma parte ordenada à esquerda e uma parte ainda desordenada à direita. A cada passo \texttt{i}, ele procura o \textbf{menor} elemento da parte desordenada (\texttt{i..n-1}) e faz uma única troca para colocá-lo na posição \texttt{i}:
+
+\begin{lstlisting}
+void selection_sort(int v[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int min_idx = i;
+        for (int j = i + 1; j < n; j++) {
+            if (v[j] < v[min_idx]) {
+                min_idx = j;
+            }
+        }
+        if (min_idx != i) {
+            int tmp = v[i];
+            v[i] = v[min_idx];
+            v[min_idx] = tmp;
+        }
+    }
+}
+\end{lstlisting}
+
+Sua grande característica é realizar no máximo $n - 1$ trocas ($O(n)$ escritas), o que é útil quando escrever ou mover registros grandes custa caro. Em contrapartida, ele sempre faz $\approx n^2 / 2$ comparações — mesmo se o vetor já estiver ordenado — e \textbf{não} é estável nessa implementação clássica.
 
 \section{Ordenação por Inserção (Insertion Sort)}
+\label{sec:ord-insertion}
+
+O \textbf{Insertion Sort} imita a forma como costumamos organizar cartas de baralho na mão: pegamos o próximo elemento (\texttt{chave = v[i]}) e o deslocamos para a esquerda enquanto houver elementos maiores na parte já ordenada, inserindo a \texttt{chave} na lacuna certa:
+
+\begin{lstlisting}
+void insertion_sort(int v[], int n) {
+    for (int i = 1; i < n; i++) {
+        int chave = v[i];
+        int j = i - 1;
+        while (j >= 0 && v[j] > chave) {
+            v[j + 1] = v[j];
+            j--;
+        }
+        v[j + 1] = chave;
+    }
+}
+\end{lstlisting}
+
+Entre os três algoritmos quadráticos, o Insertion Sort costuma ser o mais eficiente na prática: é \textbf{estável}, \textbf{\textit{in-place}}, muito rápido para vetores pequenos (até algumas dezenas de elementos) e atinge $O(n)$ quando o vetor já está quase ordenado.
 
 \section{Merge Sort}
+\label{sec:ord-merge}
+
+O \textbf{Merge Sort} aplica a estratégia de \textbf{divisão e conquista} com recursão (Capítulo 15):
+\begin{enumerate}
+    \item \textbf{Dividir:} parte o vetor ao meio até obter subvetores de tamanho \texttt{1} (que já estão ordenados por definição).
+    \item \textbf{Conquistar (Intercalar):} combina dois subvetores já ordenados em um único bloco ordenado maior (\textit{merge}).
+\end{enumerate}
+
+\begin{center}
+\footnotesize
+\texttt{
+\begin{tabular}{c}
+\texttt{[ 38 | 27 | 43 | 10 ]} \\
+$\swarrow \qquad\qquad \searrow$ \\
+\texttt{[ 38 | 27 ]} \qquad \texttt{[ 43 | 10 ]} \\
+$\downarrow$ (ordena metades) $\downarrow$ \\
+\texttt{[ 27 | 38 ]} \qquad \texttt{[ 10 | 43 ]} \\
+$\searrow \qquad\qquad \swarrow$ \\
+\texttt{[ 10 | 27 | 38 | 43 ]} \\
+\end{tabular}
+}
+\end{center}
+
+Como a intercalação precisa de um vetor auxiliar temporário, usamos \texttt{malloc} e \texttt{free} (Capítulo 10) na \textit{Heap}:
+
+\begin{lstlisting}
+#include <stdlib.h>
+
+static void intercalar(int v[], int ini, int meio, int fim) {
+    int tam = fim - ini + 1;
+    int *aux = malloc((size_t)tam * sizeof(int));
+    if (aux == NULL) return;
+
+    int i = ini, j = meio + 1, k = 0;
+    while (i <= meio && j <= fim) {
+        if (v[i] <= v[j]) aux[k++] = v[i++]; // '<=' garante estabilidade!
+        else              aux[k++] = v[j++];
+    }
+    while (i <= meio) aux[k++] = v[i++];
+    while (j <= fim)  aux[k++] = v[j++];
+
+    for (k = 0; k < tam; k++) {
+        v[ini + k] = aux[k];
+    }
+    free(aux);
+}
+
+static void merge_sort_rec(int v[], int ini, int fim) {
+    if (ini >= fim) return;
+    int meio = ini + (fim - ini) / 2;
+    merge_sort_rec(v, ini, meio);
+    merge_sort_rec(v, meio + 1, fim);
+    intercalar(v, ini, meio, fim);
+}
+
+void merge_sort(int v[], int n) {
+    if (v == NULL || n <= 1) return;
+    merge_sort_rec(v, 0, n - 1);
+}
+\end{lstlisting}
+
+O Merge Sort garante complexidade \textbf{$O(n \log n)$ em todos os casos} (inclusive no pior caso!) e é \textbf{estável}. Seu preço é não ser \textit{in-place}: ele exige $O(n)$ de memória extra na \textit{Heap}.
 
 \section{Quick Sort}
+\label{sec:ord-quick}
+
+O \textbf{Quick Sort} também usa divisão e conquista, mas faz o trabalho pesado \textbf{antes} das chamadas recursivas, por meio do \textbf{particionamento}: escolhemos um elemento chamado \textbf{pivô} e reorganizamos o subvetor de modo que todos os elementos menores ou iguais ao pivô fiquem à sua esquerda, e todos os maiores fiquem à sua direita. Depois disso, o pivô já está em sua posição definitiva, e ordenamos recursivamente apenas os dois lados.
+
+Usando o esquema clássico de particionamento de Lomuto (com o último elemento como pivô):
+
+\begin{lstlisting}
+static void trocar(int *a, int *b) {
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+static int particionar(int v[], int ini, int fim) {
+    int pivo = v[fim];
+    int i = ini - 1;
+    for (int j = ini; j < fim; j++) {
+        if (v[j] <= pivo) {
+            i++;
+            trocar(&v[i], &v[j]);
+        }
+    }
+    trocar(&v[i + 1], &v[fim]);
+    return i + 1;
+}
+
+static void quick_sort_rec(int v[], int ini, int fim) {
+    if (ini >= fim) return;
+    int p = particionar(v, ini, fim);
+    quick_sort_rec(v, ini, p - 1);
+    quick_sort_rec(v, p + 1, fim);
+}
+
+void quick_sort(int v[], int n) {
+    if (v == NULL || n <= 1) return;
+    quick_sort_rec(v, 0, n - 1);
+}
+\end{lstlisting}
+
+\begin{errocomum}
+Confundir a interface pública \texttt{quick\_sort(int v[], int n)} com a função recursiva \texttt{quick\_sort\_rec(int v[], int ini, int fim)}, ou esquecer que escolher sempre \texttt{v[fim]} como pivô degrada para $O(n^2)$:
+\begin{lstlisting}
+// Se o vetor ja estiver ordenado [1, 2, 3, ..., n] e o pivo for sempre v[fim],
+// cada chamada reduz o problema apenas de n para n - 1 (pior caso O(n^2))!
+\end{lstlisting}
+Sempre mantenha uma função externa simples (\texttt{v, n}) chamando uma auxiliar interna (\texttt{v, ini, fim}). Em entradas que podem chegar ordenadas, escolher um pivô aleatório ou a mediana entre \texttt{ini}, \texttt{meio} e \texttt{fim} evita o pior caso $O(n^2)$ na prática.
+\end{errocomum}
 
 \section{Comparação entre os Algoritmos}
+\label{sec:ord-comparacao}
+
+A tabela a seguir reúne as propriedades essenciais dos cinco algoritmos estudados:
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Algoritmo} & \textbf{Melhor} & \textbf{Médio} & \textbf{Pior} & \textbf{Espaço extra} & \textbf{Estável} \\
+\hline
+Bubble Sort & $O(n)$ & $O(n^2)$ & $O(n^2)$ & $O(1)$ & Sim \\
+\hline
+Selection Sort & $O(n^2)$ & $O(n^2)$ & $O(n^2)$ & $O(1)$ & Não \\
+\hline
+Insertion Sort & $O(n)$ & $O(n^2)$ & $O(n^2)$ & $O(1)$ & Sim \\
+\hline
+Merge Sort & $O(n\log n)$ & $O(n\log n)$ & $O(n\log n)$ & $O(n)$ & Sim \\
+\hline
+Quick Sort & $O(n\log n)$ & $O(n\log n)$ & $O(n^2)$ & $O(\log n)$ (pilha) & Não \\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{observacao}
+Vale conhecer também o \textbf{Heap Sort} (outro clássico $O(n \log n)$ que ordena \textit{in-place} em $O(1)$ de espaço extra usando uma árvore binária implícita no vetor) e a função pronta \texttt{qsort} da biblioteca padrão \texttt{<stdlib.h>}, que ordena vetores de qualquer tipo recebendo um ponteiro para função de comparação.
+\end{observacao}
 
 \section{Escolhendo um Algoritmo para Cada Situação}
+\label{sec:ord-escolha}
+
+Não existe um único algoritmo vencedor absoluto; a escolha depende das restrições do problema:
+
+\begin{itemize}
+    \item \textbf{Vetores muito pequenos ou quase ordenados:} use \textbf{Insertion Sort} (baixíssima sobrecarga e $O(n)$ se já quase ordenado).
+    \item \textbf{Estabilidade obrigatória e garantia de $O(n \log n)$:} use \textbf{Merge Sort} (ou ao ordenar listas encadeadas, onde o Merge Sort não precisa de vetor extra!).
+    \item \textbf{Desempenho geral em memória limitada para vetores grandes:} use \textbf{Quick Sort} (com boa escolha de pivô) pela excelente localidade de cache e baixo uso de memória, ou \textbf{Heap Sort} se $O(n \log n)$ no pior caso for crítico sem espaço extra.
+    \item \textbf{Código de produção em C:} prefira \texttt{qsort} de \texttt{<stdlib.h>} em vez de reimplementar ordenação manualmente — assim como bibliotecas modernas combinam técnicas híbridas (como \textit{Introsort} e \textit{Timsort}) para extrair o melhor de cada abordagem.
+\end{itemize}
+
+\section*{Resumo do Capítulo}
+
+Neste capítulo, estudamos o problema da ordenação sob a ótica de eficiência e memória. Vimos os conceitos de algoritmo \textit{in-place} e estabilidade, comparamos o crescimento de $O(n^2)$ versus $O(n \log n)$ e implementamos cinco algoritmos clássicos em C: \textbf{Bubble Sort}, \textbf{Selection Sort}, \textbf{Insertion Sort}, \textbf{Merge Sort} e \textbf{Quick Sort}. Com isso, fechamos a ponte entre estruturas de dados, recursão e análise de desempenho.
+
+\begin{objetivos}
+\begin{itemize}
+    \item Explicar os conceitos de algoritmo \textit{in-place} e estabilidade na ordenação.
+    \item Comparar o impacto prático de $O(n^2)$ versus $O(n \log n)$ para entradas grandes.
+    \item Implementar Bubble Sort, Selection Sort e Insertion Sort em C.
+    \item Implementar Merge Sort (com \texttt{malloc}/\texttt{free} sem vazamentos) e Quick Sort (com particionamento).
+    \item Escolher o algoritmo de ordenação mais adequado às restrições de cada problema.
+\end{itemize}
+\end{objetivos}
+
+\section*{Exercícios}
+
+\begin{exercicio}
+
+\subsection*{Exercício 1 --- Fixação (Rastreamento Manual)}
+Aplique manualmente o \textbf{Insertion Sort} e o \textbf{Selection Sort} passo a passo sobre o vetor \texttt{[7, 2, 5, 1, 4]}, mostrando o estado do vetor ao final de cada iteração externa.
+
+\subsection*{Exercício 2 --- Aplicação (Comparações e Trocas)}
+Modifique o Bubble Sort, o Selection Sort e o Insertion Sort para contabilizar quantas \textbf{comparações} e quantas \textbf{trocas/movimentações} cada um realiza sobre três vetores de tamanho 20: um já ordenado, um em ordem inversa e um aleatório.
+
+\subsection*{Exercício 3 --- Estabilidade com \texttt{struct}}
+Crie um vetor de \texttt{struct Aluno} (com \texttt{nome} e \texttt{nota}) já ordenado alfabeticamente por \texttt{nome}. Em seguida, ordene o mesmo vetor por \texttt{nota} usando uma versão adaptada do Insertion Sort e outra do Selection Sort, verificando na prática qual deles preserva a ordem alfabética entre alunos com notas iguais.
+
+\subsection*{Exercício 4 --- Merge Sort sem Vazamentos}
+Implemente um programa que leia \texttt{n} inteiros, aloque um vetor na \textit{Heap}, ordene com \texttt{merge\_sort} e libere tudo ao final. Execute com \texttt{-fsanitize=address} ou Valgrind para garantir zero vazamentos na função \texttt{intercalar}.
+
+\subsection*{Exercício 5 --- Integrador (Benchmark Simples)}
+Usando \texttt{clock()} de \texttt{<time.h>}, meça o tempo de execução (em milissegundos) do Insertion Sort, Merge Sort e Quick Sort para ordenar cópias idênticas de um vetor aleatório de $50.000$ inteiros. Repita o experimento com um vetor já ordenado e analise o efeito no Quick Sort.
+
+\subsection*{Exercício 6 --- Desafio (\texttt{qsort} da Biblioteca Padrão)}
+Pesquise a assinatura de \texttt{qsort} em \texttt{<stdlib.h>} e implemente uma função de comparação \texttt{int comparar\_produtos(const void *a, const void *b)} para ordenar um vetor de \texttt{struct Produto} por preço crescente.
+
+\end{exercicio}

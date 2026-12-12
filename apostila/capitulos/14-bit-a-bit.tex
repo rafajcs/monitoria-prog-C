@@ -1,13 +1,243 @@
 \chapter{Manipulação Bit a Bit}
 
+Nos Capítulos 1 e 2, vimos que toda informação dentro de um computador — números, letras, ponteiros e instruções — é armazenada fisicamente na forma de sequências de \textbf{bits} (\texttt{0}s e \texttt{1}s). Até agora, quase sempre manipulamos variáveis inteiras como um todo: somamos dois \texttt{int}s, comparamos se um é maior que o outro ou guardamos um código inteiro em um \texttt{enum}.
+
+Mas C é uma linguagem projetada originalmente para programar sistemas operacionais e interagir diretamente com o \textit{hardware}. Em situações assim, um inteiro não precisa guardar apenas ``um número'': cada um de seus 8, 16 ou 32 bits pode funcionar como uma chave independente (ligado/desligado), ou um único inteiro pode empacotar várias informações compactas lado a lado (como os canais vermelho, verde e azul de uma cor). Neste capítulo, abrimos a \textbf{Parte V} aprendendo a ler, ligar, desligar e combinar bits individualmente com os operadores \textit{bitwise} (bit a bit).
+
 \section{Representação Binária e Bits}
+\label{sec:bit-representacao}
+
+Um \textbf{byte} é composto por \textbf{8 bits}, numerados tradicionalmente da direita para a esquerda a partir da posição \texttt{0}:
+
+\begin{center}
+\footnotesize
+\texttt{
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+bit 7 & bit 6 & bit 5 & bit 4 & bit 3 & bit 2 & bit 1 & bit 0 \\
+\hline
+0 & 0 & 1 & 0 & 1 & 0 & 1 & 0 \\
+\hline
+$2^7$ & $2^6$ & $2^5$ & $2^4$ & $2^3$ & $2^2$ & $2^1$ & $2^0$ \\
+\hline
+\end{tabular}
+}
+\\[4pt]
+\textit{Valor $42 = 32 + 8 + 2 = 2^5 + 2^3 + 2^1$ (em hexadecimal: \texttt{0x2A})}
+\end{center}
+
+Chamamos o bit \texttt{0} (mais à direita) de \textbf{LSB} (\textit{Least Significant Bit} — bit menos significativo) e o bit mais à esquerda (bit \texttt{7} em um byte, ou bit \texttt{31} em um \texttt{int} de 32 bits) de \textbf{MSB} (\textit{Most Significant Bit} — bit mais significativo).
+
+Como escrever sequências longas de 32 bits em binário é cansativo e sujeito a erros de leitura, programadores C costumam usar a notação \textbf{hexadecimal} (prefixo \texttt{0x}), porque \textbf{cada dígito hexadecimal representa exatamente 4 bits} (um \textit{nibble}): \texttt{0x0} = \texttt{0000}, \texttt{0xF} = \texttt{1111}, \texttt{0x2A} = \texttt{0010\,1010}.
+
+No Capítulo 2, deixamos para este momento um detalhe importante sobre números negativos: em sistemas modernos, inteiros com sinal (\texttt{signed}) usam o \textbf{complemento de dois}, em que o MSB funciona como bit de sinal (\texttt{0} para não negativos, \texttt{1} para negativos) e inverter um número equivale a inverter todos os bits e somar \texttt{1} ($\sim x + 1$).
+
+Como operações bit a bit em inteiros negativos possuem armadilhas no padrão C, adotamos uma regra prática de ouro neste capítulo: \textbf{sempre prefira tipos sem sinal} (\texttt{unsigned int} ou os tipos de largura fixa de \texttt{<stdint.h>}, como \texttt{uint8\_t} e \texttt{uint32\_t}) ao manipular bits.
 
 \section{Operadores Bit a Bit}
+\label{sec:bit-operadores}
+
+C oferece quatro operadores lógicos que atuam simultaneamente em cada par de bits correspondentes (ou em todos os bits de um operando):
+
+\begin{center}
+\footnotesize
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\textbf{\texttt{a}} & \textbf{\texttt{b}} & \textbf{\texttt{a \& b} (AND)} & \textbf{\texttt{a | b} (OR)} & \textbf{\texttt{a \^{} b} (XOR)} & \textbf{\texttt{\~{}a} (NOT)} \\
+\hline
+0 & 0 & 0 & 0 & 0 & 1 \\
+\hline
+0 & 1 & 0 & 1 & 1 & 1 \\
+\hline
+1 & 0 & 0 & 1 & 1 & 0 \\
+\hline
+1 & 1 & 1 & 1 & 0 & 0 \\
+\hline
+\end{tabular}
+\end{center}
+
+Veja o comportamento prático de cada um sobre bytes inteiros:
+\begin{itemize}
+    \item \textbf{AND (\texttt{\&}):} resulta em \texttt{1} somente quando \textbf{ambos} os bits são \texttt{1}. É usado para \textbf{filtrar} (isolar) ou \textbf{zerar} bits específicos.
+    \item \textbf{OR (\texttt{|}):} resulta em \texttt{1} quando \textbf{pelo menos um} dos bits é \texttt{1}. É usado para \textbf{ligar} (ativar) bits específicos.
+    \item \textbf{XOR (\texttt{\^{}}):} resulta em \texttt{1} quando os bits são \textbf{diferentes}. É usado para \textbf{inverter} (alternar) bits selecionados ou comparar diferenças entre dois padrões.
+    \item \textbf{NOT (\texttt{\~{}}):} operador unário que inverte todos os bits (\texttt{0} vira \texttt{1} e \texttt{1} vira \texttt{0}).
+\end{itemize}
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdint.h>
+
+int main(void) {
+    uint8_t a = 0x0C; // 0000 1100
+    uint8_t b = 0x0A; // 0000 1010
+
+    printf("a & b = 0x%02X\n", a & b); // 0000 1000 -> 0x08
+    printf("a | b = 0x%02X\n", a | b); // 0000 1110 -> 0x0E
+    printf("a ^ b = 0x%02X\n", a ^ b); // 0000 0110 -> 0x06
+    printf("~a    = 0x%02X\n", (uint8_t)~a); // 1111 0011 -> 0xF3
+    return 0;
+}
+\end{lstlisting}
+
+\begin{errocomum}
+Confundir operadores bit a bit (\texttt{\&}, \texttt{|}) com operadores lógicos (\texttt{\&\&}, \texttt{||}), ou esquecer a precedência de \texttt{\&} em comparações:
+\begin{lstlisting}
+unsigned int x = 6; // binario 0110
+
+// 1) && trata qualquer valor != 0 como 1, nao compara bit a bit!
+if (x && 1) { /* verdadeiro porque x != 0, mesmo sendo par! */ }
+
+// 2) Precedencia: == e avaliado ANTES de &!
+if (x & 2 == 2)   { /* ERRADO: vira x & (2 == 2), isto e, x & 1 */ }
+if ((x & 2) != 0) { /* CORRETO: use parenteses sempre! */ }
+\end{lstlisting}
+Em C, os operadores relacionais (\texttt{==}, \texttt{!=}) têm precedência \textbf{maior} que \texttt{\&}, \texttt{\^{}} e \texttt{|}. Sempre envolva expressões bit a bit com parênteses antes de comparar com \texttt{==} ou \texttt{!=}.
+\end{errocomum}
 
 \section{Deslocamentos de Bits}
+\label{sec:bit-deslocamentos}
+
+Os operadores de \textbf{deslocamento} (\textit{bit shift}) movem todos os bits de um número para a esquerda ou para a direita:
+
+\begin{itemize}
+    \item \textbf{Deslocamento à esquerda (\texttt{x << k}):} desloca os bits de \texttt{x} em \texttt{k} posições para a esquerda, preenchendo as posições vazias à direita com zeros. Em inteiros sem sinal (sem estouro), equivale a multiplicar por $2^k$.
+    \item \textbf{Deslocamento à direita (\texttt{x >> k}):} desloca os bits de \texttt{x} em \texttt{k} posições para a direita. Em inteiros sem sinal, preenche com zeros à esquerda e equivale à divisão inteira por $2^k$.
+\end{itemize}
+
+\begin{lstlisting}
+unsigned int v = 5u;      // 0000 0101
+unsigned int esq = v << 2; // 0001 0100 -> 20 (5 * 4)
+unsigned int dir = v >> 1; // 0000 0010 -> 2  (5 / 2)
+\end{lstlisting}
+
+Duas regras de segurança do padrão C merecem atenção: nunca desloque um valor negativo à esquerda (ou um número maior/igual à quantidade de bits do tipo, como \texttt{1u << 32} em um \texttt{unsigned int} de 32 bits), pois ambos geram comportamento indefinido.
 
 \section{Máscaras de Bits}
+\label{sec:bit-mascaras}
+
+Uma \textbf{máscara de bits} (\textit{bitmask}) é um valor construído para selecionar exatamente os bits que nos interessam. Para isolar o bit da posição \texttt{k} (contando de \texttt{0}), usamos \texttt{(1u << k)}: essa expressão gera um número com \textbf{apenas} o bit \texttt{k} igual a \texttt{1} e todos os demais iguais a \texttt{0}.
+
+Combinando essa máscara com os operadores bit a bit, obtemos as quatro receitas clássicas que todo programador C precisa conhecer de cor:
+
+\begin{lstlisting}
+unsigned int reg = 0u;
+unsigned int mask = (1u << 3); // bit 3 (0000 1000)
+
+reg |= mask;          // 1. LIGAR (set) o bit 3
+reg &= ~mask;         // 2. DESLIGAR (clear) o bit 3
+reg ^= mask;          // 3. ALTERNAR (toggle) o bit 3
+
+if ((reg & mask) != 0u) { // 4. TESTAR se o bit 3 esta ligado
+    printf("Bit 3 ativo!\n");
+}
+\end{lstlisting}
+
+Entenda por que cada receita funciona:
+\begin{itemize}
+    \item \texttt{reg |= (1u << k)}: fazer OR com \texttt{1} força o bit \texttt{k} a virar \texttt{1}; fazer OR com \texttt{0} preserva todos os outros bits intactos.
+    \item \texttt{reg \&= \textasciitilde(1u << k)}: o \texttt{\textasciitilde} transforma a máscara em tudo \texttt{1}, exceto o bit \texttt{k}, que vira \texttt{0}; fazer AND com \texttt{0} zera apenas o bit \texttt{k}, preservando os demais.
+    \item \texttt{reg \^{}= (1u << k)}: fazer XOR com \texttt{1} inverte o bit \texttt{k} (\texttt{0} vira \texttt{1} e \texttt{1} vira \texttt{0}); fazer XOR com \texttt{0} preserva o restante.
+\end{itemize}
 
 \section{Manipulação de Flags}
+\label{sec:bit-flags}
+
+Um dos usos mais elegantes de máscaras em C é o controle de \textbf{flags} (opções booleanas empacotadas em um único inteiro). Em vez de passar cinco parâmetros \texttt{int} separados para configurar permissões ou opções de uma função, associamos cada opção a uma potência de 2 (um bit distinto) e as combinamos com \texttt{|}:
+
+\begin{lstlisting}
+#include <stdio.h>
+
+typedef enum {
+    PERM_LER      = 1u << 0, // 0001 (1)
+    PERM_ESCREVER = 1u << 1, // 0010 (2)
+    PERM_EXECUTAR = 1u << 2  // 0100 (4)
+} Permissao;
+
+void exibir_permissoes(unsigned int p) {
+    printf("Leitura: %s | Escrita: %s | Execucao: %s\n",
+           (p & PERM_LER)      ? "sim" : "nao",
+           (p & PERM_ESCREVER) ? "sim" : "nao",
+           (p & PERM_EXECUTAR) ? "sim" : "nao");
+}
+
+int main(void) {
+    unsigned int usuario = PERM_LER | PERM_ESCREVER; // combina duas flags
+    exibir_permissoes(usuario);
+
+    usuario &= ~PERM_ESCREVER; // remove permissao de escrita
+    exibir_permissoes(usuario);
+    return 0;
+}
+\end{lstlisting}
+
+Esse exato padrão aparece em bibliotecas reais de C, sistemas operacionais (como as permissões de arquivos \texttt{rwx} no Unix/Linux e flags de \texttt{open()}) e motores de jogos.
 
 \section{Aplicações Práticas}
+\label{sec:bit-aplicacoes}
+
+Além de flags e controle direto de registradores em sistemas embarcados, operadores bit a bit permitem resolver vários problemas clássicos de forma concisa:
+
+\begin{enumerate}
+    \item \textbf{Testar paridade:} o bit menos significativo (\texttt{n \& 1u}) vale \texttt{1} se o número for ímpar e \texttt{0} se for par.
+    \item \textbf{Verificar se é potência de 2:} um inteiro positivo \texttt{n} é potência de 2 se e somente se tiver exatamente um bit \texttt{1} — logo, \texttt{n > 0 \&\& (n \& (n - 1)) == 0} (subtrair \texttt{1} zera o único bit \texttt{1} e transforma todos os bits abaixo dele em \texttt{1}).
+    \item \textbf{Empacotar e extrair campos (ex.: cor RGB):} uma cor de 24 bits (\texttt{0xRRGGBB}) cabe perfeitamente em um \texttt{uint32\_t}; combinando deslocamento e máscara \texttt{0xFF}, extraímos cada canal:
+\end{enumerate}
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdint.h>
+
+int main(void) {
+    uint32_t cor = 0x3A8F2Cu; // R=0x3A, G=0x8F, B=0x2C
+
+    uint8_t r = (cor >> 16) & 0xFFu;
+    uint8_t g = (cor >> 8)  & 0xFFu;
+    uint8_t b = cor & 0xFFu;
+
+    printf("RGB = (%u, %u, %u)\n", r, g, b);
+    return 0;
+}
+\end{lstlisting}
+
+\section*{Resumo do Capítulo}
+
+Neste capítulo, iniciamos a Parte V descendo ao nível dos bits. Vimos como bytes e valores hexadecimais representam bits na memória, por que usar tipos sem sinal (\texttt{unsigned} e \texttt{uint8\_t}/\texttt{uint32\_t}) evita armadilhas do bit de sinal, e como os operadores \texttt{\&}, \texttt{|}, \texttt{\^{}}, \texttt{\textasciitilde}, \texttt{<<} e \texttt{>>} permitem ligar, desligar, alternar e testar bits com máscaras \texttt{(1u << k)}. Também aplicamos essas ideias ao empacotamento de \textit{flags} e à extração de campos compactos como cores RGB.
+
+No próximo capítulo, mudaremos de escala — do nível de hardware para o desenho de algoritmos — estudando a \textbf{recursão} e sua relação direta com a pilha de chamadas da memória.
+
+\begin{objetivos}
+\begin{itemize}
+    \item Ler e converter mentalmente valores pequenos entre binário e hexadecimal (\texttt{0x}).
+    \item Utilizar os operadores bit a bit (\texttt{\&}, \texttt{|}, \texttt{\^{}}, \texttt{\textasciitilde}) e diferenciá-los dos lógicos (\texttt{\&\&}, \texttt{||}).
+    \item Aplicar deslocamentos (\texttt{<<}, \texttt{>>}) usando tipos sem sinal e evitando comportamentos indefinidos.
+    \item Ligar, desligar, alternar e testar bits específicos usando máscaras \texttt{(1u << k)}.
+    \item Empacotar e manipular múltiplas opções booleanas (\textit{flags}) em uma única variável inteira.
+    \item Extrair e combinar campos de bits (como canais RGB em um \texttt{uint32\_t}).
+\end{itemize}
+\end{objetivos}
+
+\section*{Exercícios}
+
+\begin{exercicio}
+
+\subsection*{Exercício 1 --- Fixação (Representação Binária)}
+Escreva uma função \texttt{void imprimir\_binario(uint8\_t n)} que utilize um laço \texttt{for} de \texttt{7} até \texttt{0} e os operadores \texttt{>>} e \texttt{\&} para exibir os 8 bits de \texttt{n} na tela. Teste com \texttt{0}, \texttt{5}, \texttt{42} e \texttt{255}.
+
+\subsection*{Exercício 2 --- Aplicação (Operações com Máscaras)}
+Escreva quatro funções curtas sobre um ponteiro \texttt{unsigned int *reg}:
+\texttt{ligar\_bit(reg, k)}, \texttt{desligar\_bit(reg, k)}, \texttt{alternar\_bit(reg, k)} e \texttt{int ler\_bit(unsigned int reg, int k)}. Teste todas em \texttt{main} modificando vários bits e imprimindo o resultado.
+
+\subsection*{Exercício 3 --- Contagem de Bits Ativos}
+Implemente uma função \texttt{int contar\_bits\_1(unsigned int n)} que conte quantos bits iguais a \texttt{1} existem na representação binária de \texttt{n}. Em seguida, reflita: como o truque \texttt{n \&= (n - 1)} permite contar apenas os bits ligados sem percorrer todos os 32 bits?
+
+\subsection*{Exercício 4 --- Sistema de Permissões (\textit{Flags})}
+Usando o \texttt{enum} de permissões da Seção~\ref{sec:bit-flags}, implemente uma função \texttt{int tem\_todas(unsigned int usuario, unsigned int exigidas)} que devolva \texttt{1} se o usuário possuir \textbf{todas} as permissões indicadas em \texttt{exigidas} (dica: teste \texttt{(usuario \& exigidas) == exigidas}).
+
+\subsection*{Exercício 5 --- Integrador (Empacotar e Desempacotar RGB)}
+Escreva duas funções usando \texttt{<stdint.h>}: \texttt{uint32\_t criar\_rgb(uint8\_t r, uint8\_t g, uint8\_t b)}, que combina os três canais no formato \texttt{0x00RRGGBB}, e \texttt{void extrair\_rgb(uint32\_t cor, uint8\_t *r, uint8\_t *g, uint8\_t *b)}. Teste convertendo ida e volta em \texttt{main}.
+
+\subsection*{Exercício 6 --- Desafio (Troca sem Variável Auxiliar com XOR)}
+É possível trocar o valor de duas variáveis inteiras \texttt{a} e \texttt{b} sem variável temporária usando três operações XOR: \texttt{a \^{}= b; b \^{}= a; a \^{}= b;}. Prove passo a passo por que isso funciona (use a propriedade $x \oplus x = 0$) e explique em qual caso esse truque \textbf{falha} catastroficamente quando aplicado através de ponteiros (\texttt{trocar(int *a, int *b)} passando o mesmo endereço \texttt{trocar(\&x, \&x)}).
+
+\end{exercicio}
